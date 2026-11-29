@@ -90,6 +90,7 @@ export class PosService {
    */
   async clearSelection(): Promise<void> {
     this.selectedPos.set(null);
+    this.availablePos.set([]);
     const key = this.getSelectedPosKey();
     if (!key) {
       return;

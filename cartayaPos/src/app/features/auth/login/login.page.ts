@@ -6,7 +6,9 @@ import { Router } from '@angular/router';
 import { IonButton, IonContent, IonInput, IonSpinner, IonToggle } from '@ionic/angular/standalone';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { BusinessContextService } from '../../../core/services/business-context.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { TenantService } from '../../../core/services/tenant.service';
 import { apiErrorKey, parseApiError } from '../../../core/utils/api-error';
 
 @Component({
@@ -31,6 +33,8 @@ export class LoginPage implements OnInit {
   private formBuilder = inject(FormBuilder);
   private notifications = inject(NotificationService);
   private translate = inject(TranslateService);
+  private businessContext = inject(BusinessContextService);
+  private tenantService = inject(TenantService);
 
   loginForm!: FormGroup;
 
@@ -94,9 +98,11 @@ export class LoginPage implements OnInit {
     this.errorKey.set(null);
 
     this.authService.login(email, password).subscribe({
-      next: (): void => {
+      next: async (): Promise<void> => {
         this.resetForm();
-        this.router.navigate(['/pos-selection'], { replaceUrl: true });
+        await this.businessContext.refresh();
+        const target = this.tenantService.getSelectedTenant() ? '/pos-selection' : '/business-selection';
+        this.router.navigate([target], { replaceUrl: true });
       },
       error: async (error: unknown): Promise<void> => {
         const messageKey = LoginPage.errorKeyFor(error, navigator.onLine);

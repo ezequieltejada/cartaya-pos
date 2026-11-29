@@ -69,6 +69,19 @@
     "LOADING_MESSAGE": "Cargando ubicaciones disponibles...",
     "CONTINUE_BUTTON": "Continuar"
   },
+  "BUSINESS_SELECTION": {
+    "TITLE": "Elige tu negocio",
+    "SUBTITLE": "Selecciona el negocio con el que trabajas hoy.",
+    "FILTER_PLACEHOLDER": "Buscar por nombre o @identificador",
+    "FILTER_HINT": "¿No lo ves? Escribe su identificador y pulsa Intro.",
+    "HANDLE_INVALID_FORMAT": "Los identificadores usan de 3 a 40 letras minúsculas, números y guiones simples.",
+    "HANDLE_NOT_FOUND": "No hay ningún negocio con ese identificador o no eres miembro.",
+    "EMPTY": "Tu cuenta aún no está vinculada a ningún negocio.",
+    "RETRY": "Reintentar",
+    "CHANGE_BUSINESS": "Cambiar de negocio",
+    "ROLE_OWNER": "Propietario",
+    "ROLE_EMPLOYEE": "Empleado"
+  },
   "PRODUCT_GRID": {
     "TITLE": "Productos",
     "SEARCH_PLACEHOLDER": "Buscar productos...",

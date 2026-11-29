@@ -13,6 +13,14 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'business-selection',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/business-selection/business-selection.page').then(
+        (m) => m.BusinessSelectionPage
+      ),
+  },
+  {
     path: 'pos-selection',
     canActivate: [authGuard],
     loadComponent: () =>

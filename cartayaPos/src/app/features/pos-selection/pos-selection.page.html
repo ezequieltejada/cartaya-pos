@@ -6,6 +6,21 @@
 
     <section class="pos__sheet">
       <div class="pos__inner">
+      @if (tenant; as t) {
+        <div class="pos__business">
+          <div class="pos__business-text">
+            <span class="type-title pos__name">{{ t.name }}</span>
+            @if (t.slug) {
+              <span class="type-body-sm pos__muted">&#64;{{ t.slug }}</span>
+            }
+          </div>
+          @if (canChangeBusiness) {
+            <ion-button fill="clear" size="small" (click)="onChangeBusiness()">
+              {{ 'BUSINESS_SELECTION.CHANGE_BUSINESS' | translate }}
+            </ion-button>
+          }
+        </div>
+      }
       <h1 class="pos__title type-display">{{ 'POS_SELECTION.TITLE' | translate }}</h1>
       <div *ngIf="isLoading" class="pos__state" role="status">
         <ion-spinner></ion-spinner>

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 
 import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { environment } from '../../../environments/environment';
@@ -96,24 +96,13 @@ describe('AuthService', () => {
       expect(storageService.set).toHaveBeenCalledWith('currentUser', mockUser);
     });
 
-    it('should load the user tenants after signing in', async () => {
+    it('should not load the user tenants itself (the login page does it)', async () => {
       const result = firstValueFrom(service.login(credentials.email, credentials.password));
       httpMock.expectOne(`${API}/auth/sign-in/email`).flush({ user: mockUser, token: 'token-1' });
 
       await result;
 
-      expect(tenantService.fetchUserTenants).toHaveBeenCalled();
-    });
-
-    it('should still sign in when loading the tenants fails', async () => {
-      jest.spyOn(console, 'error').mockImplementation();
-      tenantService.fetchUserTenants.mockReturnValue(throwError(() => new Error('tenants down')));
-
-      const result = firstValueFrom(service.login(credentials.email, credentials.password));
-      httpMock.expectOne(`${API}/auth/sign-in/email`).flush({ user: mockUser, token: 'token-1' });
-
-      expect(await result).toEqual(mockUser);
-      expect(service.isLoading()).toBe(false);
+      expect(tenantService.fetchUserTenants).not.toHaveBeenCalled();
     });
 
     it('should be loading until the sign-in finishes', async () => {
@@ -175,7 +164,7 @@ describe('AuthService', () => {
 
         expect(await result).toEqual(mockUser);
         expect(service.currentUser()).toEqual(mockUser);
-        expect(tenantService.fetchUserTenants).toHaveBeenCalled();
+        expect(tenantService.fetchUserTenants).not.toHaveBeenCalled();
       });
 
       it('should return null when the session is invalid', async () => {

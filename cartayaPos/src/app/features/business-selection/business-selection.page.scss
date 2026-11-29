@@ -1,0 +1,168 @@
+// Business selection — same language as POS selection: black hero + rounded sheet. Tokens only.
+
+ion-content {
+  --background: var(--black);
+}
+
+.biz {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--black);
+}
+
+.biz__hero {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  padding-top: calc(var(--space-6) + env(safe-area-inset-top));
+}
+
+.biz__logo {
+  display: block;
+  width: min(60vw, 240px);
+  height: auto;
+  aspect-ratio: 1;
+  margin-block: calc(var(--space-8) * -1);
+}
+
+.biz__sheet {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-4) 0;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.biz__inner {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+
+.biz__title {
+  margin: 0 0 var(--space-1);
+  color: var(--ink);
+}
+
+.biz__prompt {
+  margin: 0 0 var(--space-4);
+  color: var(--ink-muted);
+}
+
+.biz__muted,
+.biz__hint {
+  color: var(--ink-muted);
+}
+
+.biz__error {
+  color: var(--danger, var(--ink));
+}
+
+.biz__hint,
+.biz__error {
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.biz__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 30vh;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.biz__search {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  color: var(--ink);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font: inherit;
+}
+
+.biz__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 calc(var(--space-4) + env(safe-area-inset-bottom));
+  list-style: none;
+}
+
+.biz__card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-align: start;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &.biz__card--selected {
+    border: 2px solid var(--ink);
+    padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px);
+  }
+}
+
+.biz__card-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.biz__name {
+  color: var(--ink);
+}
+
+// Desktop: two columns like the login (brand left, selection right).
+@media (min-width: 768px) {
+  .biz {
+    flex-direction: row;
+  }
+
+  .biz__hero {
+    flex: 1 1 50%;
+    padding: var(--space-12) var(--space-8);
+  }
+
+  .biz__logo {
+    width: min(32vw, 420px);
+    margin-block: calc(var(--space-12) * -1);
+  }
+
+  .biz__sheet {
+    flex: 1 1 50%;
+    justify-content: center;
+    padding: var(--space-12) var(--space-8);
+    border-radius: 0;
+  }
+
+  .biz__inner {
+    flex: 0 0 auto;
+  }
+}
