@@ -476,33 +476,37 @@ PY
         }
         success {
             node('jenkins-agent') {
-                def actions = [[label: 'Open job', url: env.BUILD_URL]]
-                if (env.RELEASE_URL) {
-                    actions << [label: 'GitHub release', url: env.RELEASE_URL]
+                script {
+                    def actions = [[label: 'Open job', url: env.BUILD_URL]]
+                    if (env.RELEASE_URL) {
+                        actions << [label: 'GitHub release', url: env.RELEASE_URL]
+                    }
+                    notifyNtfy(
+                        title: "cartaya CI: build passed (${env.JOB_BASE_NAME})",
+                        tags: 'white_check_mark,rocket',
+                        priority: 'default',
+                        click: env.RELEASE_URL ?: env.BUILD_URL,
+                        heading: 'Build succeeded',
+                        actions: actions
+                    )
                 }
-                notifyNtfy(
-                    title: "cartaya CI: build passed (${env.JOB_BASE_NAME})",
-                    tags: 'white_check_mark,rocket',
-                    priority: 'default',
-                    click: env.RELEASE_URL ?: env.BUILD_URL,
-                    heading: 'Build succeeded',
-                    actions: actions
-                )
             }
         }
         failure {
             node('jenkins-agent') {
-                notifyNtfy(
-                    title: "cartaya CI: build failed (${env.JOB_BASE_NAME})",
-                    tags: 'x,rotating_light',
-                    priority: 'high',
-                    click: env.BUILD_URL,
-                    heading: 'Build failed',
-                    actions: [
-                        [label: 'Job details', url: env.BUILD_URL],
-                        [label: 'Console log', url: "${env.BUILD_URL}console"]
-                    ]
-                )
+                script {
+                    notifyNtfy(
+                        title: "cartaya CI: build failed (${env.JOB_BASE_NAME})",
+                        tags: 'x,rotating_light',
+                        priority: 'high',
+                        click: env.BUILD_URL,
+                        heading: 'Build failed',
+                        actions: [
+                            [label: 'Job details', url: env.BUILD_URL],
+                            [label: 'Console log', url: "${env.BUILD_URL}console"]
+                        ]
+                    )
+                }
             }
         }
     }
