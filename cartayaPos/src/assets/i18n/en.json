@@ -210,10 +210,20 @@
     "ORDER_SYNCED": "Order synced successfully!",
     "ORDER_REMOVED": "Order removed from queue",
     "REMOVE_FAILED": "Failed to remove order",
+    "DISCARD": "Discard",
+    "MOVE_TO_CART": "Move to cart",
+    "AFFECTED_ITEMS": "Affected items",
+    "CART_NOT_EMPTY": "Finish or clear the current cart first",
+    "NOTHING_TO_MOVE": "All lines were rejected. Discard the order instead",
+    "CATALOG_UNAVAILABLE": "Couldn't load the current products. Try again when you're online.",
+    "DISCARD_CONFIRM_TITLE": "Discard order?",
+    "DISCARD_CONFIRM_MESSAGE": "This order was rejected and will be permanently deleted.",
+    "DISCARD_CONFIRM_BUTTON": "Discard",
     "STATUS": {
       "PENDING": "pending",
       "SYNCING": "syncing",
       "OUT_OF_SYNC": "out-of-sync",
+      "REJECTED": "rejected",
       "SYNCED": "synced"
     }
   },

@@ -52,7 +52,28 @@
               <p class="type-body-sm order__error">{{ text }}</p>
             }
 
-            @if (order.status !== 'synced' && order.status !== 'syncing') {
+            @if (order.status === 'rejected') {
+              @if (affectedItems(order); as affected) {
+                @if (affected.length > 0) {
+                  <p class="type-body-sm order__muted">
+                    {{ 'ORDER_QUEUE.AFFECTED_ITEMS' | translate }}:
+                    @for (item of affected; track $index) {
+                      <span>{{ item.quantity }}× {{ affectedItemLabel(item) }}</span>{{ $last ? '' : ', ' }}
+                    }
+                  </p>
+                }
+              }
+              <div class="order__actions">
+                <button type="button" class="action" (click)="moveToCart(order)">
+                  <ion-icon [icon]="arrowRedoOutline" aria-hidden="true"></ion-icon>
+                  <span class="type-label">{{ 'ORDER_QUEUE.MOVE_TO_CART' | translate }}</span>
+                </button>
+                <button type="button" class="action action--danger" (click)="confirmDiscard(order)">
+                  <ion-icon [icon]="trashOutline" aria-hidden="true"></ion-icon>
+                  <span class="type-label">{{ 'ORDER_QUEUE.DISCARD' | translate }}</span>
+                </button>
+              </div>
+            } @else if (order.status !== 'synced' && order.status !== 'syncing') {
               <div class="order__actions">
                 <button
                   type="button"

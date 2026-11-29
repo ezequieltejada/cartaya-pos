@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Modifier } from '../models/modifier.model';
 import { LoggerService } from './logger.service';
@@ -183,6 +183,24 @@ export class ModifierService {
     productId: string,
     posId: string
   ): Observable<Modifier[]> {
+    return this.fetchProductModifiersOrThrow(tenantId, productId, posId).pipe(
+      catchError((error) => {
+        this.log.error('Failed to fetch modifiers', error, { productId });
+        // Return empty array on error for graceful degradation
+        return of([]);
+      })
+    );
+  }
+
+  /**
+   * Same as fetchProductModifiers but propagates errors, so callers that must
+   * tell "no modifiers" from "could not load them" can do so.
+   */
+  fetchProductModifiersOrThrow(
+    tenantId: string,
+    productId: string,
+    posId: string
+  ): Observable<Modifier[]> {
     this.isLoading.set(true);
 
     return this.httpClient
@@ -220,10 +238,8 @@ export class ModifierService {
           void this.cacheModifiers(posId, modifiers);
         }),
         catchError((error) => {
-          this.log.error('Failed to fetch modifiers', error, { productId });
           this.isLoading.set(false);
-          // Return empty array on error for graceful degradation
-          return of([]);
+          return throwError(() => error);
         })
       );
   }

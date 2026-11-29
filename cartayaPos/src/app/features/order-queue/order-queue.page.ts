@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import {
+  AlertController,
   IonButton, IonContent, IonIcon,
   IonRefresher,
   IonRefresherContent,
@@ -8,12 +10,16 @@ import {
 } from '@ionic/angular/standalone';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { addIcons } from 'ionicons';
-import { chevronDownCircleOutline, cloudOfflineOutline, refreshOutline, syncOutline, trashOutline } from 'ionicons/icons';
+import { arrowRedoOutline, chevronDownCircleOutline, cloudOfflineOutline, refreshOutline, syncOutline, trashOutline } from 'ionicons/icons';
 import { NetworkService } from '../../core/services/network.service';
 import { LoggerService } from '../../core/services/logger.service';
-import { OrderQueueService, QueuedOrder } from '../../core/services/order-queue.service';
+import { OrderQueueService, OrderItem, QueuedOrder } from '../../core/services/order-queue.service';
+import { TenantService } from '../../core/services/tenant.service';
+import { ProductService } from '../../core/services/product.service';
 import { SyncCoordinatorService } from '../../core/services/sync-coordinator.service';
+import { isOffendingLine } from '../../core/utils/offending-lines';
 import { shortOrderRef } from '../../core/utils/order-ref';
+import { environment } from '../../../environments/environment';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { NotificationService } from '../../core/services/notification.service';
@@ -36,11 +42,15 @@ import { NotificationService } from '../../core/services/notification.service';
   templateUrl: './order-queue.page.html',
   styleUrls: ['./order-queue.page.scss'],
 })
-export class OrderQueuePage {
+export class OrderQueuePage implements OnInit {
   queueService = inject(OrderQueueService);
   syncCoordinator = inject(SyncCoordinatorService);
   networkService = inject(NetworkService);
   private loadingCtrl = inject(LoadingController);
+  private alertCtrl = inject(AlertController);
+  private router = inject(Router);
+  private productService = inject(ProductService);
+  private tenantService = inject(TenantService);
   private notifications = inject(NotificationService);
   private translate = inject(TranslateService);
   private readonly log = inject(LoggerService).scope('order-queue');
@@ -49,6 +59,9 @@ export class OrderQueuePage {
 
   /** Translated reason of the last failed sync (from the stored code, not English text). */
   errorText(order: QueuedOrder): string | null {
+    if (order.rejection) {
+      return this.translate.instant(`API_ERRORS.${order.rejection.code}`, order.rejection.params);
+    }
     if (order.errorCode === 'SERVER_UNREACHABLE') {
       return this.translate.instant('AUTH.ERRORS.SERVER_UNREACHABLE');
     }
@@ -62,9 +75,10 @@ export class OrderQueuePage {
   refreshOutline = refreshOutline;
   syncOutline = syncOutline;
   trashOutline = trashOutline;
+  arrowRedoOutline = arrowRedoOutline;
 
   constructor() {
-    addIcons({ refreshOutline, syncOutline, trashOutline, chevronDownCircleOutline, cloudOfflineOutline });
+    addIcons({ arrowRedoOutline, refreshOutline, syncOutline, trashOutline, chevronDownCircleOutline, cloudOfflineOutline });
   }
 
   /**
@@ -161,6 +175,78 @@ export class OrderQueuePage {
     }
   }
 
+  /** Loads the catalog on a cold start so affected lines show product names. */
+  ngOnInit(): void {
+    if (this.productService.products().length > 0) return;
+    const tenantId = this.tenantService.getCurrentTenantId();
+    if (!tenantId) return;
+    this.productService.fetchProductsWithPrices(tenantId).subscribe({
+      error: (error) => {
+        // Labels fall back to the product id
+        if (!environment.production) {
+          this.log.warn('Could not load products for affected item names', { error: String(error) });
+        }
+      },
+    });
+  }
+
+  /** Payload lines the API rejection points at (empty when it does not identify any). */
+  affectedItems(order: QueuedOrder): OrderItem[] {
+    const rejection = order.rejection;
+    if (!rejection) return [];
+    return order.payload.items.filter((item) => isOffendingLine(rejection.code, rejection.params, item));
+  }
+
+  /** Product name from the loaded catalog; the id when the product is not known. */
+  affectedItemLabel(item: {
+    productId: string;
+    quantity: number;
+    modifiers: Array<{ modifierId: string; quantity: number }>;
+  }): string {
+    return this.productService.products().find((p) => p.id === item.productId)?.name ?? item.productId;
+  }
+
+  /** Asks for confirmation before deleting a rejected order from the queue. */
+  async confirmDiscard(order: QueuedOrder): Promise<void> {
+    const alert = await this.alertCtrl.create({
+      header: this.translate.instant('ORDER_QUEUE.DISCARD_CONFIRM_TITLE'),
+      message: this.translate.instant('ORDER_QUEUE.DISCARD_CONFIRM_MESSAGE'),
+      buttons: [
+        { text: this.translate.instant('COMMON.BUTTONS.CANCEL'), role: 'cancel' },
+        {
+          text: this.translate.instant('ORDER_QUEUE.DISCARD_CONFIRM_BUTTON'),
+          role: 'destructive',
+          handler: () => this.removeOrder(order),
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  /** Moves a rejected order back to the cart (minus the rejected lines) to fix and resubmit it. */
+  async moveToCart(order: QueuedOrder): Promise<void> {
+    try {
+      const result = await this.queueService.moveRejectedOrderToCart(order.id);
+      switch (result) {
+        case 'moved':
+          await this.router.navigate(['/cart']);
+          break;
+        case 'cart-not-empty':
+          await this.notifications.warning(this.translate.instant('ORDER_QUEUE.CART_NOT_EMPTY'));
+          break;
+        case 'nothing-to-move':
+          await this.notifications.warning(this.translate.instant('ORDER_QUEUE.NOTHING_TO_MOVE'));
+          break;
+        case 'catalog-unavailable':
+          await this.notifications.warning(this.translate.instant('ORDER_QUEUE.CATALOG_UNAVAILABLE'));
+          break;
+      }
+    } catch (error) {
+      this.log.error('Move to cart failed', error);
+      await this.showToast(this.translate.instant('ORDER_QUEUE.RETRY_FAILED'), 'danger');
+    }
+  }
+
   /**
    * Get status color for badge
    */
@@ -171,6 +257,7 @@ export class OrderQueuePage {
       case 'syncing':
         return 'primary';
       case 'out-of-sync':
+      case 'rejected':
         return 'danger';
       case 'synced':
         return 'success';
@@ -183,6 +270,7 @@ export class OrderQueuePage {
   statusClass(status: QueuedOrder['status']): 'neutral' | 'danger' | 'success' {
     switch (status) {
       case 'out-of-sync':
+      case 'rejected':
         return 'danger';
       case 'synced':
         return 'success';

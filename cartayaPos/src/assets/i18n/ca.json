@@ -185,10 +185,20 @@
     "ORDER_SYNCED": "Comanda sincronitzada!",
     "ORDER_REMOVED": "Comanda eliminada de la cua",
     "REMOVE_FAILED": "No s'ha pogut eliminar la comanda",
+    "DISCARD": "Descarta",
+    "MOVE_TO_CART": "Mou al carret",
+    "AFFECTED_ITEMS": "Articles afectats",
+    "CART_NOT_EMPTY": "Acaba o buida primer el carret actual",
+    "NOTHING_TO_MOVE": "Totes les línies han estat rebutjades. Descarta la comanda",
+    "CATALOG_UNAVAILABLE": "No s'han pogut carregar els productes actuals. Torna-ho a provar quan tinguis connexió.",
+    "DISCARD_CONFIRM_TITLE": "Descartar la comanda?",
+    "DISCARD_CONFIRM_MESSAGE": "Aquesta comanda ha estat rebutjada i s'eliminarà definitivament.",
+    "DISCARD_CONFIRM_BUTTON": "Descarta",
     "STATUS": {
       "PENDING": "pendent",
       "SYNCING": "sincronitzant",
       "OUT_OF_SYNC": "fora de sincronia",
+      "REJECTED": "rebutjat",
       "SYNCED": "sincronitzat"
     }
   },

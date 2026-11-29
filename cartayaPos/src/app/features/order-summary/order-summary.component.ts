@@ -19,6 +19,7 @@ import { ProductService } from '../../core/services/product.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { parseApiError, translateLoadError } from '../../core/utils/api-error';
+import { isOffendingLine } from '../../core/utils/offending-lines';
 import { Printer } from '../../services/printer';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { NotificationService } from '../../core/services/notification.service';
@@ -384,14 +385,10 @@ export class OrderSummaryComponent {
         break;
       case 'PRODUCT_NOT_FOUND':
       case 'PRODUCT_INACTIVE':
-        this.removeLinesWhere((item) => item.productId === params['productId']);
-        break;
       case 'MODIFIER_NOT_FOUND':
       case 'MODIFIER_INACTIVE':
       case 'MODIFIER_NOT_ATTACHED':
-        this.removeLinesWhere((item) =>
-          (item.modifiers ?? []).some((m) => m.modifierId === params['modifierId'])
-        );
+        this.removeLinesWhere((item) => isOffendingLine(code, params, item));
         break;
       default:
         break;
