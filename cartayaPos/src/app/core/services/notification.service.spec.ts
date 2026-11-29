@@ -1,19 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { ToastController } from '@ionic/angular/standalone';
 import { NotificationService } from './notification.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('NotificationService', () => {
   let service: NotificationService;
-  let toastController: jasmine.SpyObj<ToastController>;
-  let toast: jasmine.SpyObj<HTMLIonToastElement>;
+  let toastController: SpyObj<ToastController>;
+  let toast: SpyObj<HTMLIonToastElement>;
 
   beforeEach(() => {
-    toast = jasmine.createSpyObj('Toast', ['present', 'dismiss', 'onDidDismiss']);
-    toast.present.and.returnValue(Promise.resolve());
-    toast.dismiss.and.returnValue(Promise.resolve(true));
-    toast.onDidDismiss.and.returnValue(new Promise(() => undefined));
-    toastController = jasmine.createSpyObj('ToastController', ['create']);
-    toastController.create.and.returnValue(Promise.resolve(toast));
+    toast = createSpyObj('Toast', ['present', 'dismiss', 'onDidDismiss']);
+    toast.present.mockReturnValue(Promise.resolve());
+    toast.dismiss.mockReturnValue(Promise.resolve(true));
+    toast.onDidDismiss.mockReturnValue(new Promise(() => undefined));
+    toastController = createSpyObj('ToastController', ['create']);
+    toastController.create.mockReturnValue(Promise.resolve(toast));
 
     TestBed.configureTestingModule({
       providers: [{ provide: ToastController, useValue: toastController }],
@@ -25,23 +26,23 @@ describe('NotificationService', () => {
     await service.success('ok');
     await service.error('boom');
 
-    expect(toastController.create.calls.argsFor(0)[0]).toEqual(
-      jasmine.objectContaining({ message: 'ok', color: 'success', duration: 2000, position: 'top' })
+    expect(toastController.create.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ message: 'ok', color: 'success', duration: 2000, position: 'top' })
     );
-    expect(toastController.create.calls.argsFor(1)[0]).toEqual(
-      jasmine.objectContaining({ message: 'boom', color: 'danger', duration: 4000 })
+    expect(toastController.create.mock.calls[1][0]).toEqual(
+      expect.objectContaining({ message: 'boom', color: 'danger', duration: 4000 })
     );
     expect(toast.present).toHaveBeenCalledTimes(2);
   });
 
   it('should add the action and dismiss buttons when requested', async () => {
-    const handler = jasmine.createSpy('handler');
+    const handler = jest.fn();
     await service.warning('careful', {
       action: { text: 'Retry', handler },
       dismissText: 'Close',
     });
 
-    const options = toastController.create.calls.mostRecent().args[0] as { buttons?: { text: string; role?: string }[] };
+    const options = toastController.create.mock.lastCall![0] as { buttons?: { text: string; role?: string }[] };
     const buttons = options.buttons ?? [];
     expect(buttons.map((b) => b.text)).toEqual(['Retry', 'Close']);
     expect(buttons[1]?.role).toBe('cancel');

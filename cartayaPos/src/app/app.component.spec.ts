@@ -5,6 +5,7 @@ import { signal } from '@angular/core';
 import type { App } from '@capacitor/app';
 import { TranslateService } from '@ngx-translate/core';
 import { of, Subscription } from 'rxjs';
+import { createSpyObj, SpyObj } from '../testing/spy-obj';
 import { AppComponent } from './app.component';
 import { CAPACITOR_APP } from './core/tokens/capacitor-app.token';
 import { AuthService } from './core/services/auth.service';
@@ -19,49 +20,50 @@ import { Printer } from './services/printer';
 
 describe('AppComponent', () => {
   let component: AppComponent;
-  let router: { navigate: jasmine.Spy; url: string };
-  let platform: jasmine.SpyObj<Platform> & {
-    backButton: { subscribeWithPriority: jasmine.Spy };
+  let router: { navigate: jest.Mock; url: string };
+  let platform: SpyObj<Platform> & {
+    backButton: { subscribeWithPriority: jest.Mock };
   };
-  let menuController: jasmine.SpyObj<MenuController>;
-  let authService: jasmine.SpyObj<AuthService>;
-  let syncCoordinator: jasmine.SpyObj<SyncCoordinatorService>;
-  let capApp: jasmine.SpyObj<typeof App>;
+  let menuController: SpyObj<MenuController>;
+  let authService: SpyObj<AuthService>;
+  let syncCoordinator: SpyObj<SyncCoordinatorService>;
+  let capApp: SpyObj<typeof App>;
 
   beforeEach(() => {
     router = {
-      navigate: jasmine.createSpy('navigate').and.resolveTo(true),
+      navigate: jest.fn().mockName('navigate').mockResolvedValue(true),
       url: '/products',
     };
 
     platform = Object.assign(
-      jasmine.createSpyObj('Platform', ['ready', 'is']),
+      createSpyObj('Platform', ['ready', 'is']),
       {
         backButton: {
-          subscribeWithPriority: jasmine
-            .createSpy('subscribeWithPriority')
-            .and.returnValue(new Subscription()),
+          subscribeWithPriority: jest
+            .fn()
+            .mockName('subscribeWithPriority')
+            .mockReturnValue(new Subscription()),
         },
       }
-    );
-    platform.ready.and.resolveTo();
-    platform.is.and.callFake((target: string) => target === 'android');
+    ) as unknown as typeof platform;
+    platform.ready.mockResolvedValue(undefined as unknown as string);
+    platform.is.mockImplementation((target: string) => target === 'android');
 
-    menuController = jasmine.createSpyObj('MenuController', ['isOpen', 'close']);
-    menuController.isOpen.and.resolveTo(false);
-    menuController.close.and.resolveTo(true);
+    menuController = createSpyObj('MenuController', ['isOpen', 'close']);
+    menuController.isOpen.mockResolvedValue(false);
+    menuController.close.mockResolvedValue(true);
 
-    authService = jasmine.createSpyObj(
+    authService = createSpyObj(
       'AuthService',
       ['loadTokensFromStorage', 'checkSession', 'logout'],
       { sessionChecked: signal(false) }
     );
-    authService.loadTokensFromStorage.and.resolveTo();
-    authService.checkSession.and.returnValue(of(null));
-    authService.logout.and.returnValue(of(void 0));
+    authService.loadTokensFromStorage.mockResolvedValue(undefined);
+    authService.checkSession.mockReturnValue(of(null));
+    authService.logout.mockReturnValue(of(void 0));
 
-    capApp = jasmine.createSpyObj('App', ['exitApp']);
-    syncCoordinator = jasmine.createSpyObj('SyncCoordinatorService', [
+    capApp = createSpyObj('App', ['exitApp']);
+    syncCoordinator = createSpyObj('SyncCoordinatorService', [
       'initialize',
       'destroy',
     ]);
@@ -74,36 +76,36 @@ describe('AppComponent', () => {
         { provide: AuthService, useValue: authService },
         {
           provide: StorageService,
-          useValue: jasmine.createSpyObj('StorageService', ['init']),
+          useValue: createSpyObj('StorageService', ['init']),
         },
         {
           provide: LanguageService,
-          useValue: jasmine.createSpyObj('LanguageService', ['init']),
+          useValue: createSpyObj('LanguageService', ['init']),
         },
         {
           provide: TenantService,
-          useValue: jasmine.createSpyObj('TenantService', [
+          useValue: createSpyObj('TenantService', [
             'restoreSelectedTenant',
             'getCurrentTenantId',
           ]),
         },
         {
           provide: SettingsService,
-          useValue: jasmine.createSpyObj('SettingsService', ['loadTenantSettings']),
+          useValue: createSpyObj('SettingsService', ['loadTenantSettings']),
         },
         {
           provide: PosService,
-          useValue: jasmine.createSpyObj('PosService', ['restoreSelectedPos']),
+          useValue: createSpyObj('PosService', ['restoreSelectedPos']),
         },
         { provide: SyncCoordinatorService, useValue: syncCoordinator },
         { provide: CAPACITOR_APP, useValue: capApp },
         {
           provide: Printer,
-          useValue: jasmine.createSpyObj('Printer', ['loadPersistedPrinter']),
+          useValue: createSpyObj('Printer', ['loadPersistedPrinter']),
         },
         {
           provide: OrderQueueService,
-          useValue: jasmine.createSpyObj(
+          useValue: createSpyObj(
             'OrderQueueService',
             ['pendingCount', 'totalQueueSize'],
             {
@@ -114,29 +116,29 @@ describe('AppComponent', () => {
         },
         {
           provide: TranslateService,
-          useValue: jasmine.createSpyObj('TranslateService', ['instant']),
+          useValue: createSpyObj('TranslateService', ['instant']),
         },
       ],
     });
 
     const storageService = TestBed.inject(
       StorageService
-    ) as jasmine.SpyObj<StorageService>;
-    storageService.init.and.resolveTo();
+    ) as SpyObj<StorageService>;
+    storageService.init.mockResolvedValue(undefined);
 
     const languageService = TestBed.inject(
       LanguageService
-    ) as jasmine.SpyObj<LanguageService>;
-    languageService.init.and.resolveTo();
+    ) as SpyObj<LanguageService>;
+    languageService.init.mockResolvedValue(undefined);
 
     const tenantService = TestBed.inject(
       TenantService
-    ) as jasmine.SpyObj<TenantService>;
-    tenantService.restoreSelectedTenant.and.resolveTo();
-    tenantService.getCurrentTenantId.and.returnValue('tenant-1');
+    ) as SpyObj<TenantService>;
+    tenantService.restoreSelectedTenant.mockResolvedValue(undefined);
+    tenantService.getCurrentTenantId.mockReturnValue('tenant-1');
 
-    const posService = TestBed.inject(PosService) as jasmine.SpyObj<PosService>;
-    posService.restoreSelectedPos.and.resolveTo();
+    const posService = TestBed.inject(PosService) as SpyObj<PosService>;
+    posService.restoreSelectedPos.mockResolvedValue(undefined);
 
     component = TestBed.runInInjectionContext(() => new AppComponent());
   });
@@ -147,49 +149,49 @@ describe('AppComponent', () => {
 
   it('navigates from the login page to products with replaceUrl when the session is valid', async () => {
     router.url = '/auth/login';
-    authService.checkSession.and.returnValue(of({ id: 'user-1' } as any));
+    authService.checkSession.mockReturnValue(of({ id: 'user-1' } as any));
 
     await component.ngOnInit();
 
     expect(router.navigate).toHaveBeenCalledWith(['/products'], {
       replaceUrl: true,
     });
-    expect(authService.sessionChecked()).toBeTrue();
+    expect(authService.sessionChecked()).toBe(true);
   });
 
   it('keeps a deep link (e.g. /cart) when the session is valid', async () => {
     router.url = '/cart';
-    authService.checkSession.and.returnValue(of({ id: 'user-1' } as any));
+    authService.checkSession.mockReturnValue(of({ id: 'user-1' } as any));
 
     await component.ngOnInit();
 
     expect(router.navigate).not.toHaveBeenCalled();
-    expect(authService.sessionChecked()).toBeTrue();
+    expect(authService.sessionChecked()).toBe(true);
   });
 
   it('loads the tenant settings once the session is valid', async () => {
-    authService.checkSession.and.returnValue(of({ id: 'user-1' } as any));
+    authService.checkSession.mockReturnValue(of({ id: 'user-1' } as any));
 
     await component.ngOnInit();
 
-    const settings = TestBed.inject(SettingsService) as jasmine.SpyObj<SettingsService>;
+    const settings = TestBed.inject(SettingsService) as SpyObj<SettingsService>;
     expect(settings.loadTenantSettings).toHaveBeenCalledWith('tenant-1');
   });
 
   it('navigates to login with replaceUrl when there is no session', async () => {
-    authService.checkSession.and.returnValue(of(null));
+    authService.checkSession.mockReturnValue(of(null));
 
     await component.ngOnInit();
 
     expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], {
       replaceUrl: true,
     });
-    expect(authService.sessionChecked()).toBeTrue();
+    expect(authService.sessionChecked()).toBe(true);
   });
 
   it('exits the app when Android back is pressed on the product catalog root', async () => {
-    const exitAppSpy = capApp.exitApp.and.resolveTo();
-    const processNextHandler = jasmine.createSpy('processNextHandler');
+    const exitAppSpy = capApp.exitApp.mockResolvedValue(undefined);
+    const processNextHandler = jest.fn().mockName('processNextHandler');
     router.url = '/products';
 
     await (component as any).handleBackButton(processNextHandler);
@@ -199,8 +201,8 @@ describe('AppComponent', () => {
   });
 
   it('delegates the back button when the current route is not the product catalog root', async () => {
-    const exitAppSpy = capApp.exitApp.and.resolveTo();
-    const processNextHandler = jasmine.createSpy('processNextHandler');
+    const exitAppSpy = capApp.exitApp.mockResolvedValue(undefined);
+    const processNextHandler = jest.fn().mockName('processNextHandler');
     router.url = '/cart';
 
     await (component as any).handleBackButton(processNextHandler);

@@ -7,6 +7,7 @@ import { TranslateModule } from '@ngx-translate/core';
 import { OrderService } from '../../core/services/order.service';
 import { OrderSummaryComponent } from '../order-summary/order-summary.component';
 import { CartPage } from './cart.page';
+import { createSpyObj } from '../../../testing/spy-obj';
 
 @Component({ selector: 'app-order-summary', template: '', standalone: true })
 class OrderSummaryStubComponent {}
@@ -21,7 +22,7 @@ describe('CartPage', () => {
       providers: [
         provideIonicAngular(),
         provideRouter([]),
-        { provide: OrderService, useValue: jasmine.createSpyObj('OrderService', ['getCurrentOrder']) },
+        { provide: OrderService, useValue: createSpyObj('OrderService', ['getCurrentOrder']) },
       ],
     })
       // The cart contents are covered by the OrderSummaryComponent specs
@@ -40,7 +41,7 @@ describe('CartPage', () => {
   });
 
   it('should render without console errors', () => {
-    spyOn(console, 'error');
+    jest.spyOn(console, 'error').mockImplementation();
     fixture.detectChanges();
     expect(console.error).not.toHaveBeenCalled();
   });

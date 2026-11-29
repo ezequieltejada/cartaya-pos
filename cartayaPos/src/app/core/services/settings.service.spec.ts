@@ -56,7 +56,7 @@ describe('SettingsService', () => {
       });
 
       it('should handle fetch errors gracefully', () => {
-        spyOn(console, 'error');
+        jest.spyOn(console, 'error').mockImplementation();
 
         service.fetchTenantSettings('tenant-123').subscribe({
           error: () => {
@@ -192,14 +192,14 @@ describe('SettingsService', () => {
       });
 
       it('should handle errors gracefully', () => {
-        spyOn(console, 'error');
+        jest.spyOn(console, 'error').mockImplementation();
 
         service.setUserLanguage('es').subscribe({
           error: () => {
             expect(console.error).toHaveBeenCalledWith(
               '[settings]',
               'Failed to update user language preference',
-              jasmine.any(Object)
+              expect.any(Object)
             );
           }
         });
@@ -209,7 +209,7 @@ describe('SettingsService', () => {
       });
 
       it('should handle network errors', () => {
-        spyOn(console, 'error');
+        jest.spyOn(console, 'error').mockImplementation();
 
         service.setUserLanguage('es').subscribe({
           error: () => {
@@ -222,7 +222,7 @@ describe('SettingsService', () => {
       });
 
       it('should handle 404 errors', () => {
-        spyOn(console, 'error');
+        jest.spyOn(console, 'error').mockImplementation();
 
         service.setUserLanguage('es').subscribe({
           error: () => {
@@ -261,14 +261,14 @@ describe('SettingsService', () => {
       });
 
       it('should handle fetch errors gracefully', () => {
-        spyOn(console, 'error');
+        jest.spyOn(console, 'error').mockImplementation();
 
         service.fetchUserSettings().subscribe({
           error: () => {
             expect(console.error).toHaveBeenCalledWith(
               '[settings]',
               'Failed to fetch user settings',
-              jasmine.any(Object)
+              expect.any(Object)
             );
           }
         });
@@ -278,7 +278,7 @@ describe('SettingsService', () => {
       });
 
       it('should handle network errors', () => {
-        spyOn(console, 'error');
+        jest.spyOn(console, 'error').mockImplementation();
 
         service.fetchUserSettings().subscribe({
           error: () => {

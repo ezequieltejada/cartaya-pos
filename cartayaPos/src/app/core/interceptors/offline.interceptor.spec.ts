@@ -6,6 +6,7 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ToastController } from '@ionic/angular/standalone';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { NetworkService } from '../services/network.service';
 import { OrderQueueService } from '../services/order-queue.service';
 import { offlineInterceptor } from './offline.interceptor';
@@ -13,9 +14,9 @@ import { offlineInterceptor } from './offline.interceptor';
 describe('OfflineInterceptor', () => {
   let httpClient: HttpClient;
   let httpMock: HttpTestingController;
-  let queueService: jasmine.SpyObj<OrderQueueService>;
-  let networkService: jasmine.SpyObj<NetworkService>;
-  let toastController: jasmine.SpyObj<ToastController>;
+  let queueService: SpyObj<OrderQueueService>;
+  let networkService: SpyObj<NetworkService>;
+  let toastController: SpyObj<ToastController>;
 
   const ORDER_URL =
     'http://localhost:3000/api/tenants/tenant-1/pos/pos-1/orders';
@@ -26,13 +27,13 @@ describe('OfflineInterceptor', () => {
   };
 
   beforeEach(() => {
-    const queueServiceSpy = jasmine.createSpyObj('OrderQueueService', [
+    const queueServiceSpy = createSpyObj('OrderQueueService', [
       'enqueue',
     ]);
-    const networkServiceSpy = jasmine.createSpyObj('NetworkService', [
+    const networkServiceSpy = createSpyObj('NetworkService', [
       'getIsOnline',
     ]);
-    const toastControllerSpy = jasmine.createSpyObj('ToastController', [
+    const toastControllerSpy = createSpyObj('ToastController', [
       'create',
     ]);
 
@@ -51,20 +52,20 @@ describe('OfflineInterceptor', () => {
     httpMock = TestBed.inject(HttpTestingController);
     queueService = TestBed.inject(
       OrderQueueService
-    ) as jasmine.SpyObj<OrderQueueService>;
+    ) as SpyObj<OrderQueueService>;
     networkService = TestBed.inject(
       NetworkService
-    ) as jasmine.SpyObj<NetworkService>;
+    ) as SpyObj<NetworkService>;
     toastController = TestBed.inject(
       ToastController
-    ) as jasmine.SpyObj<ToastController>;
+    ) as SpyObj<ToastController>;
 
     // Default: online
-    networkService.getIsOnline.and.returnValue(true);
+    networkService.getIsOnline.mockReturnValue(true);
 
     // Mock toast
-    toastController.create.and.returnValue(
-      Promise.resolve({ present: jasmine.createSpy() } as any)
+    toastController.create.mockReturnValue(
+      Promise.resolve({ present: jest.fn() } as any)
     );
   });
 
@@ -86,7 +87,7 @@ describe('OfflineInterceptor', () => {
         'http://localhost:3000/api/tenants/tenant-1/products';
 
       httpClient.post(nonOrderUrl, {}).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         () => {
           expect(queueService.enqueue).not.toHaveBeenCalled();
           done();
@@ -102,7 +103,7 @@ describe('OfflineInterceptor', () => {
         'http://localhost:3000/api/tenants/tenant-1/pos/pos-1/orders/order-123';
 
       httpClient.post(specificOrderUrl, {}).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         () => {
           expect(queueService.enqueue).not.toHaveBeenCalled();
           done();
@@ -116,7 +117,7 @@ describe('OfflineInterceptor', () => {
 
   describe('Queueing Logic', () => {
     it('should queue order on network error', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -125,11 +126,11 @@ describe('OfflineInterceptor', () => {
             ORDER_PAYLOAD,
             'pos-1',
             'tenant-1',
-            jasmine.objectContaining({ total: 12.99 })
+            expect.objectContaining({ total: 12.99 })
           );
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -137,8 +138,8 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should queue order when offline', (done) => {
-      networkService.getIsOnline.and.returnValue(false);
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      networkService.getIsOnline.mockReturnValue(false);
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -146,7 +147,7 @@ describe('OfflineInterceptor', () => {
           expect(queueService.enqueue).toHaveBeenCalled();
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -154,7 +155,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should queue order on 500 server error', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -162,7 +163,7 @@ describe('OfflineInterceptor', () => {
           expect(queueService.enqueue).toHaveBeenCalled();
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -173,7 +174,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should queue order on 502 Bad Gateway', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -181,7 +182,7 @@ describe('OfflineInterceptor', () => {
           expect(queueService.enqueue).toHaveBeenCalled();
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -189,7 +190,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should queue order on 504 Gateway Timeout', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -197,7 +198,7 @@ describe('OfflineInterceptor', () => {
           expect(queueService.enqueue).toHaveBeenCalled();
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -208,7 +209,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should queue order on 408 Request Timeout', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -216,7 +217,7 @@ describe('OfflineInterceptor', () => {
           expect(queueService.enqueue).toHaveBeenCalled();
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -227,7 +228,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should queue order on 0 status (network error)', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
         (response: any) => {
@@ -235,7 +236,7 @@ describe('OfflineInterceptor', () => {
           expect(queueService.enqueue).toHaveBeenCalled();
           done();
         },
-        () => fail('Should not error')
+        () => done(new Error('Should not error'))
       );
 
       const req = httpMock.expectOne(ORDER_URL);
@@ -246,7 +247,7 @@ describe('OfflineInterceptor', () => {
   describe('Error Filtering (Non-Queue-Worthy)', () => {
     it('should NOT queue order on 400 Bad Request', (done) => {
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         (error) => {
           expect(error.status).toBe(400);
           expect(queueService.enqueue).not.toHaveBeenCalled();
@@ -260,7 +261,7 @@ describe('OfflineInterceptor', () => {
 
     it('should NOT queue order on 401 Unauthorized', (done) => {
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         (error) => {
           expect(error.status).toBe(401);
           expect(queueService.enqueue).not.toHaveBeenCalled();
@@ -274,7 +275,7 @@ describe('OfflineInterceptor', () => {
 
     it('should NOT queue order on 403 Forbidden', (done) => {
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         (error) => {
           expect(error.status).toBe(403);
           expect(queueService.enqueue).not.toHaveBeenCalled();
@@ -288,7 +289,7 @@ describe('OfflineInterceptor', () => {
 
     it('should NOT queue order on 404 Not Found', (done) => {
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         (error) => {
           expect(error.status).toBe(404);
           expect(queueService.enqueue).not.toHaveBeenCalled();
@@ -302,7 +303,7 @@ describe('OfflineInterceptor', () => {
 
     it('should NOT queue order on 422 Unprocessable Entity', (done) => {
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(
-        () => fail('Should error'),
+        () => done(new Error('Should error')),
         (error) => {
           expect(error.status).toBe(422);
           expect(queueService.enqueue).not.toHaveBeenCalled();
@@ -320,7 +321,7 @@ describe('OfflineInterceptor', () => {
 
   describe('Synthetic Response', () => {
     it('should return synthetic 202 Accepted response when queueing', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD, { observe: 'response' }).subscribe((response: any) => {
         expect(response.status).toBe(202);
@@ -336,7 +337,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should preserve order data in synthetic response', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD, { observe: 'response' }).subscribe((response: any) => {
         expect(response.body.items).toEqual(ORDER_PAYLOAD.items);
@@ -352,7 +353,7 @@ describe('OfflineInterceptor', () => {
 
     it('should handle missing items in payload', (done) => {
       const payloadWithoutItems = { totalAmount: 10.0, currency: 'USD' };
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, payloadWithoutItems, { observe: 'response' }).subscribe((response: any) => {
         expect(response.body.items).toEqual([]);
@@ -366,7 +367,7 @@ describe('OfflineInterceptor', () => {
 
   describe('Queue Metadata', () => {
     it('should extract total and itemCount metadata', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       const payload = {
         items: [
@@ -395,7 +396,7 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should handle payload with no items', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       const payload = { items: [], totalAmount: 10.0, currency: 'USD' };
 
@@ -419,14 +420,14 @@ describe('OfflineInterceptor', () => {
 
   describe('URL Parsing', () => {
     it('should correctly extract tenantId and posId from URL', (done) => {
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(() => {
         expect(queueService.enqueue).toHaveBeenCalledWith(
           ORDER_PAYLOAD,
           'pos-1',
           'tenant-1',
-          jasmine.any(Object)
+          expect.any(Object)
         );
         done();
       });
@@ -438,14 +439,14 @@ describe('OfflineInterceptor', () => {
     it('should handle different URL formats', (done) => {
       const customUrl =
         'http://api.example.com/api/tenants/TENANT-ABC-123/pos/POS-XYZ-789/orders';
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(customUrl, ORDER_PAYLOAD).subscribe(() => {
         expect(queueService.enqueue).toHaveBeenCalledWith(
           ORDER_PAYLOAD,
           'POS-XYZ-789',
           'TENANT-ABC-123',
-          jasmine.any(Object)
+          expect.any(Object)
         );
         done();
       });
@@ -457,17 +458,17 @@ describe('OfflineInterceptor', () => {
 
   describe('Toast Notification', () => {
     it('should show toast notification when order queued', (done) => {
-      const mockToast = { present: jasmine.createSpy('present') };
-      toastController.create.and.returnValue(
+      const mockToast = { present: jest.fn().mockName('present') };
+      toastController.create.mockReturnValue(
         Promise.resolve(mockToast as any)
       );
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(() => {
         // Give async operations time to complete
         setTimeout(() => {
           expect(toastController.create).toHaveBeenCalledWith(
-            jasmine.objectContaining({
+            expect.objectContaining({
               message: 'COMMON.NETWORK.ORDER_QUEUED',
               position: 'top',
               color: 'warning',
@@ -483,16 +484,15 @@ describe('OfflineInterceptor', () => {
     });
 
     it('should include dismiss button in toast', (done) => {
-      const mockToast = { present: jasmine.createSpy('present') };
-      toastController.create.and.returnValue(
+      const mockToast = { present: jest.fn().mockName('present') };
+      toastController.create.mockReturnValue(
         Promise.resolve(mockToast as any)
       );
-      queueService.enqueue.and.returnValue(Promise.resolve('queue-1'));
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
 
       httpClient.post(ORDER_URL, ORDER_PAYLOAD).subscribe(() => {
         setTimeout(() => {
-          const createCall = toastController.create.calls.mostRecent();
-          const createArgs = createCall?.args[0] as any;
+          const createArgs = toastController.create.mock.lastCall?.[0] as any;
           expect(createArgs?.buttons).toBeDefined();
           const buttons = createArgs?.buttons as any[];
           expect(buttons?.[0]?.text).toBe('COMMON.NETWORK.DISMISS');
@@ -519,8 +519,8 @@ describe('OfflineInterceptor', () => {
 
   describe('Queue Failure Handling', () => {
     it('should still return the synthetic response when the queue write fails', (done) => {
-      spyOn(console, 'error');
-      queueService.enqueue.and.returnValue(
+      jest.spyOn(console, 'error').mockImplementation();
+      queueService.enqueue.mockReturnValue(
         Promise.reject(new Error('DB Error'))
       );
 
@@ -529,7 +529,7 @@ describe('OfflineInterceptor', () => {
           expect(response.status).toBe(202);
           done();
         },
-        error: () => fail('Should not error'),
+        error: () => done(new Error('Should not error')),
       });
 
       const req = httpMock.expectOne(ORDER_URL);

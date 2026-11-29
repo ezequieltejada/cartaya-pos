@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Modifier } from '../models/modifier.model';
 import { ModifierService } from './modifier.service';
 import { StorageService } from './storage.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 /** Drops undefined values and the createdAt/updatedAt stamps the API does not provide (the service blanks them). */
 const plain = <T>(value: T): T =>
@@ -11,7 +12,7 @@ const plain = <T>(value: T): T =>
 describe('ModifierService', () => {
   let service: ModifierService;
   let httpMock: HttpTestingController;
-  let storageService: jasmine.SpyObj<StorageService>;
+  let storageService: SpyObj<StorageService>;
 
   const mockModifiers: Modifier[] = [
     {
@@ -67,7 +68,7 @@ describe('ModifierService', () => {
   const posId = 'pos-789';
 
   beforeEach(() => {
-    const storageServiceSpy = jasmine.createSpyObj('StorageService', [
+    const storageServiceSpy = createSpyObj<StorageService>('StorageService', [
       'set',
       'get',
       'remove',
@@ -86,7 +87,7 @@ describe('ModifierService', () => {
     httpMock = TestBed.inject(HttpTestingController);
     storageService = TestBed.inject(
       StorageService
-    ) as jasmine.SpyObj<StorageService>;
+    ) as SpyObj<StorageService>;
   });
 
   afterEach(() => {
@@ -117,7 +118,7 @@ describe('ModifierService', () => {
 
   describe('fetchProductModifiers()', () => {
     it('should fetch modifiers from API and update loading state', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         expect(plain(modifiers)).toEqual(plain(mockModifiers.filter((m) => m.active)));
@@ -139,7 +140,7 @@ describe('ModifierService', () => {
 
     it('should set isLoading to true during fetch', (done) => {
       expect(service.isLoading()).toBe(false);
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const subscription = service.fetchProductModifiers(tenantId, productId, posId).subscribe(() => {
         expect(service.isLoading()).toBe(false);
@@ -156,7 +157,7 @@ describe('ModifierService', () => {
     });
 
     it('should extract data from paginated API response', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         expect(plain(modifiers)).toEqual(plain(mockModifiers.filter((m) => m.active)));
@@ -171,7 +172,7 @@ describe('ModifierService', () => {
     });
 
     it('should filter out inactive modifiers', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         const inactiveModifier = modifiers.find((m) => !m.active);
@@ -187,7 +188,7 @@ describe('ModifierService', () => {
     });
 
     it('should return empty array when API returns empty data', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         expect(modifiers).toEqual([]);
@@ -201,7 +202,7 @@ describe('ModifierService', () => {
     });
 
     it('should return empty array when API returns null data', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         expect(modifiers).toEqual([]);
@@ -215,11 +216,11 @@ describe('ModifierService', () => {
     });
 
     it('should cache modifiers after successful fetch', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe(() => {
         expect(storageService.set).toHaveBeenCalled();
-        const callArgs = storageService.set.calls.mostRecent().args;
+        const callArgs = storageService.set.mock.lastCall!;
         expect(callArgs[0]).toMatch(/^modifiers_/);
         const cachedData = callArgs[1] as Modifier[];
         expect(plain(cachedData)).toEqual(plain(mockModifiers.filter((m) => m.active)));
@@ -270,7 +271,7 @@ describe('ModifierService', () => {
     });
 
     it('should log errors to console on API error', (done) => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe(() => {
         expect(console.error).toHaveBeenCalled();
@@ -302,30 +303,30 @@ describe('ModifierService', () => {
 
   describe('cacheModifiers()', () => {
     it('should cache modifiers to storage', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       await service.cacheModifiers(posId, mockModifiers);
 
       expect(storageService.set).toHaveBeenCalled();
-      const callArgs = storageService.set.calls.mostRecent().args;
+      const callArgs = storageService.set.mock.lastCall!;
       expect(callArgs[0]).toMatch(/^modifiers_/);
       expect(callArgs[1]).toEqual(mockModifiers);
     });
 
     it('should use correct cache key format', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       await service.cacheModifiers(posId, mockModifiers);
 
-      const callArgs = storageService.set.calls.mostRecent().args;
+      const callArgs = storageService.set.mock.lastCall!;
       expect(callArgs[0]).toBe(`modifiers_${posId}`);
     });
 
     it('should handle storage service errors gracefully', async () => {
-      storageService.set.and.returnValue(
+      storageService.set.mockReturnValue(
         Promise.reject(new Error('Storage error'))
       );
-      spyOn(console, 'debug');
+      jest.spyOn(console, 'debug').mockImplementation();
 
       // Should not throw error
       await service.cacheModifiers(posId, mockModifiers);
@@ -334,16 +335,16 @@ describe('ModifierService', () => {
     });
 
     it('should cache empty array', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       await service.cacheModifiers(posId, []);
 
-      const callArgs = storageService.set.calls.mostRecent().args;
+      const callArgs = storageService.set.mock.lastCall!;
       expect(callArgs[1]).toEqual([]);
     });
 
     it('should overwrite existing cache', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const firstBatch = mockModifiers.slice(0, 2);
       const secondBatch = mockModifiers.slice(2);
@@ -352,7 +353,7 @@ describe('ModifierService', () => {
       await service.cacheModifiers(posId, secondBatch);
 
       expect(storageService.set).toHaveBeenCalledTimes(2);
-      const lastCallArgs = storageService.set.calls.mostRecent().args;
+      const lastCallArgs = storageService.set.mock.lastCall!;
       expect(lastCallArgs[1]).toEqual(secondBatch);
     });
   });
@@ -361,7 +362,7 @@ describe('ModifierService', () => {
 
   describe('getCachedModifiers()', () => {
     it('should retrieve cached modifiers from storage', async () => {
-      storageService.get.and.returnValue(Promise.resolve(mockModifiers));
+      storageService.get.mockReturnValue(Promise.resolve(mockModifiers));
 
       const cached = await service.getCachedModifiers(posId);
 
@@ -370,7 +371,7 @@ describe('ModifierService', () => {
     });
 
     it('should return null when cache is not found', async () => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       const cached = await service.getCachedModifiers(posId);
 
@@ -378,10 +379,10 @@ describe('ModifierService', () => {
     });
 
     it('should return null on storage service error', async () => {
-      storageService.get.and.returnValue(
+      storageService.get.mockReturnValue(
         Promise.reject(new Error('Storage error'))
       );
-      spyOn(console, 'debug');
+      jest.spyOn(console, 'debug').mockImplementation();
 
       const cached = await service.getCachedModifiers(posId);
 
@@ -390,7 +391,7 @@ describe('ModifierService', () => {
     });
 
     it('should use correct cache key', async () => {
-      storageService.get.and.returnValue(Promise.resolve(mockModifiers));
+      storageService.get.mockReturnValue(Promise.resolve(mockModifiers));
 
       await service.getCachedModifiers(posId);
 
@@ -402,7 +403,7 @@ describe('ModifierService', () => {
 
   describe('Caching Integration', () => {
     it('should cache modifiers during fetch and retrieve via getCachedModifiers', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const activeModifiers = mockModifiers.filter((m) => m.active);
 
       let cachedModifiers: Modifier[] | null = null;
@@ -417,14 +418,14 @@ describe('ModifierService', () => {
       req.flush(mockApiResponse);
 
       // Get cached modifiers
-      storageService.get.and.returnValue(Promise.resolve(activeModifiers));
+      storageService.get.mockReturnValue(Promise.resolve(activeModifiers));
       cachedModifiers = await service.getCachedModifiers(posId);
 
       expect(cachedModifiers).toEqual(activeModifiers);
     });
 
     it('should cache only active modifiers', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const activeModifiers = mockModifiers.filter((m) => m.active);
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe(() => {
@@ -436,7 +437,7 @@ describe('ModifierService', () => {
       );
       req.flush(mockApiResponse);
 
-      const callArgs = storageService.set.calls.mostRecent().args;
+      const callArgs = storageService.set.mock.lastCall!;
       expect(plain(callArgs[1])).toEqual(plain(activeModifiers));
     });
   });
@@ -450,7 +451,7 @@ describe('ModifierService', () => {
       expect(service.isLoading()).toBe(false);
       states.push(service.isLoading());
 
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe(() => {
         states.push(service.isLoading());
@@ -491,7 +492,7 @@ describe('ModifierService', () => {
 
   describe('Edge Cases', () => {
     it('should handle modifiers with zero price delta', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         const zeroModifier = modifiers.find((m) => m.priceDelta === 0);
@@ -519,7 +520,7 @@ describe('ModifierService', () => {
         pagination: mockApiResponse.pagination,
       };
 
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         const discountModifier = modifiers.find((m) => m.priceDelta < 0);
@@ -550,7 +551,7 @@ describe('ModifierService', () => {
         pagination: { total: 100, limit: 100, offset: 0, hasMore: false },
       };
 
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         expect(modifiers.length).toBe(100);
@@ -582,7 +583,7 @@ describe('ModifierService', () => {
         pagination: mockApiResponse.pagination,
       };
 
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
         expect(modifiers[0].name).toBe('Extra Cheese & Bacon!');
@@ -601,8 +602,8 @@ describe('ModifierService', () => {
 
   describe('Integration', () => {
     it('should complete full fetch and cache workflow', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.get.and.returnValue(
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.get.mockReturnValue(
         Promise.resolve(mockModifiers.filter((m) => m.active))
       );
 
@@ -628,7 +629,7 @@ describe('ModifierService', () => {
     });
 
     it('should handle multiple concurrent fetch requests', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       // Make multiple concurrent requests
       service.fetchProductModifiers(tenantId, 'prod-1', posId).subscribe((modifiers) => {
@@ -659,7 +660,7 @@ describe('ModifierService', () => {
 
   describe('includedQuantity API Response Handling', () => {
     it('should preserve includedQuantity from API response', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const apiResponseWithIncluded = {
         data: [
@@ -698,7 +699,7 @@ describe('ModifierService', () => {
     });
 
     it('should handle missing includedQuantity as undefined', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const apiResponseWithoutIncluded = {
         data: [
@@ -736,7 +737,7 @@ describe('ModifierService', () => {
     });
 
     it('should filter inactive modifiers and preserve includedQuantity for active ones', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const mixedResponse = {
         data: [
@@ -796,8 +797,8 @@ describe('ModifierService', () => {
     });
 
     it('should cache includedQuantity correctly', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       const apiResponseWithIncluded = {
         data: [
@@ -833,14 +834,14 @@ describe('ModifierService', () => {
 
       // Verify caching called with correct data
       expect(storageService.set).toHaveBeenCalled();
-      const cacheCall = storageService.set.calls.mostRecent();
+      const cacheCall = storageService.set.mock.lastCall;
       expect(cacheCall).toBeTruthy();
 
       // The cached data should include includedQuantity
-      const cachedData = cacheCall?.args[1];
+      const cachedData = cacheCall?.[1];
       expect(plain(cachedData)).toEqual(
-        jasmine.arrayContaining([
-          jasmine.objectContaining({
+        expect.arrayContaining([
+          expect.objectContaining({
             id: 'mod-cheese',
             includedQuantity: 2,
           }),
@@ -849,7 +850,7 @@ describe('ModifierService', () => {
     });
 
     it('should handle multiple modifiers with different includedQuantity values', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const complexResponse = {
         data: [

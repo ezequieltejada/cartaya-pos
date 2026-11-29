@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { NetworkService } from './network.service';
 import { OrderPayload, OrderQueueService } from './order-queue.service';
 
@@ -21,8 +22,9 @@ function createMockOrderPayload(): OrderPayload {
 describe('OrderQueueService', () => {
   let service: OrderQueueService;
   let httpMock: HttpTestingController;
-  let networkService: jasmine.SpyObj<NetworkService>;
-  let scheduleRetrySpy: jasmine.Spy;
+  let networkService: SpyObj<NetworkService>;
+  let scheduleRetrySpy: jest.SpyInstance;
+  let originalScheduleRetry: (...args: unknown[]) => void;
 
   /** Waits for the IndexedDB connection the constructor opens asynchronously. */
   async function waitForDb(): Promise<void> {
@@ -30,7 +32,8 @@ describe('OrderQueueService', () => {
     for (let i = 0; i < 100 && !internals.db; i++) {
       await settle(10);
     }
-    expect(internals.db).withContext('IndexedDB should open').toBeTruthy();
+    // IndexedDB should open
+    expect(internals.db).toBeTruthy();
     // The constructor also loads the persisted queue once the DB is open
     await settle(50);
   }
@@ -65,13 +68,13 @@ describe('OrderQueueService', () => {
     throw new Error('No order request was sent');
   }
 
-  const originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
+  // Real IndexedDB writes can be slow on some browsers/CI machines
+  jest.setTimeout(20000);
 
   beforeEach(async () => {
     // Real IndexedDB writes can be slow on some browsers/CI machines
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = 20000;
-    const networkServiceSpy = jasmine.createSpyObj('NetworkService', ['getIsOnline']);
-    networkServiceSpy.getIsOnline.and.returnValue(true);
+    const networkServiceSpy = createSpyObj<NetworkService>('NetworkService', ['getIsOnline']);
+    networkServiceSpy.getIsOnline.mockReturnValue(true);
 
     TestBed.configureTestingModule({
       providers: [
@@ -84,20 +87,21 @@ describe('OrderQueueService', () => {
 
     service = TestBed.inject(OrderQueueService);
     httpMock = TestBed.inject(HttpTestingController);
-    networkService = TestBed.inject(NetworkService) as jasmine.SpyObj<NetworkService>;
+    networkService = TestBed.inject(NetworkService) as SpyObj<NetworkService>;
 
     // Backoff timers would fire real requests after the test finished
-    scheduleRetrySpy = spyOn(service as unknown as { scheduleRetry: () => void }, 'scheduleRetry');
-    spyOn(console, 'log');
-    spyOn(console, 'error');
-    spyOn(console, 'warn');
+    const serviceInternals = service as unknown as { scheduleRetry: (...args: unknown[]) => void };
+    originalScheduleRetry = serviceInternals.scheduleRetry.bind(service);
+    scheduleRetrySpy = jest.spyOn(serviceInternals, 'scheduleRetry').mockImplementation();
+    jest.spyOn(console, 'log').mockImplementation();
+    jest.spyOn(console, 'error').mockImplementation();
+    jest.spyOn(console, 'warn').mockImplementation();
 
     await waitForDb();
     await service.clearQueue();
   });
 
   afterEach(async () => {
-    jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
     httpMock.verify();
     await service.clearQueue().catch(() => undefined);
   });
@@ -210,7 +214,7 @@ describe('OrderQueueService', () => {
         req.flush({ orderId: 'order-123' });
       });
 
-      expect(await retry).toBeTrue();
+      expect(await retry).toBe(true);
       expect(service.getQueueEntry(queueId)).toBeUndefined();
       expect(service.queuedOrders().length).toBe(0);
     });
@@ -221,7 +225,7 @@ describe('OrderQueueService', () => {
       const retry = service.retryOne(queueId);
       await answerOrderRequest(retry, (req) => req.error(new ProgressEvent('error')));
 
-      expect(await retry).toBeFalse();
+      expect(await retry).toBe(false);
       const entry = service.getQueueEntry(queueId);
       expect(entry?.retryCount).toBe(1);
       expect(entry?.status).toBe('pending');
@@ -294,40 +298,40 @@ describe('OrderQueueService', () => {
     });
 
     it('should reject when the queue entry does not exist', async () => {
-      await expectAsync(service.retryOne('non-existent-id')).toBeRejectedWithError(/not found/);
+      await expect(service.retryOne('non-existent-id')).rejects.toThrow(/not found/);
     });
   });
 
   describe('scheduleRetry()', () => {
     it('should retry with exponential backoff without blocking', () => {
-      scheduleRetrySpy.and.callThrough();
-      jasmine.clock().install();
+      scheduleRetrySpy.mockImplementation(originalScheduleRetry);
+      jest.useFakeTimers();
       try {
-        const retryOne = spyOn(service, 'retryOne').and.returnValue(Promise.resolve(true));
+        const retryOne = jest.spyOn(service, 'retryOne').mockReturnValue(Promise.resolve(true));
 
         (service as unknown as { scheduleRetry: (id: string, n: number) => void }).scheduleRetry('q-1', 3);
 
-        jasmine.clock().tick(3999); // 1000 * 2^(3-1) = 4000ms
+        jest.advanceTimersByTime(3999); // 1000 * 2^(3-1) = 4000ms
         expect(retryOne).not.toHaveBeenCalled();
-        jasmine.clock().tick(1);
+        jest.advanceTimersByTime(1);
         expect(retryOne).toHaveBeenCalledWith('q-1');
       } finally {
-        jasmine.clock().uninstall();
+        jest.useRealTimers();
       }
     });
 
     it('should cap the delay at 16 seconds', () => {
-      scheduleRetrySpy.and.callThrough();
-      jasmine.clock().install();
+      scheduleRetrySpy.mockImplementation(originalScheduleRetry);
+      jest.useFakeTimers();
       try {
-        const retryOne = spyOn(service, 'retryOne').and.returnValue(Promise.resolve(true));
+        const retryOne = jest.spyOn(service, 'retryOne').mockReturnValue(Promise.resolve(true));
 
         (service as unknown as { scheduleRetry: (id: string, n: number) => void }).scheduleRetry('q-1', 9);
 
-        jasmine.clock().tick(16000);
+        jest.advanceTimersByTime(16000);
         expect(retryOne).toHaveBeenCalledWith('q-1');
       } finally {
-        jasmine.clock().uninstall();
+        jest.useRealTimers();
       }
     });
   });
@@ -345,11 +349,11 @@ describe('OrderQueueService', () => {
     }
 
     it('should return an empty result when offline', async () => {
-      networkService.getIsOnline.and.returnValue(false);
+      networkService.getIsOnline.mockReturnValue(false);
 
       const result = await service.processQueue();
 
-      expect(result).toEqual(jasmine.objectContaining({ total: 0, successful: 0, failed: 0 }));
+      expect(result).toEqual(expect.objectContaining({ total: 0, successful: 0, failed: 0 }));
     });
 
     it('should process all pending orders', async () => {

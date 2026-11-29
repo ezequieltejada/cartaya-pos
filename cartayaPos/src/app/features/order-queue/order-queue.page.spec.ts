@@ -7,28 +7,29 @@ import { NetworkService } from '../../core/services/network.service';
 import { OrderQueueService } from '../../core/services/order-queue.service';
 import { SyncCoordinatorService } from '../../core/services/sync-coordinator.service';
 import { OrderQueuePage } from './order-queue.page';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('OrderQueuePage', () => {
   let component: OrderQueuePage;
   let fixture: ComponentFixture<OrderQueuePage>;
-  let syncCoordinator: jasmine.SpyObj<SyncCoordinatorService>;
-  let networkService: jasmine.SpyObj<NetworkService>;
+  let syncCoordinator: SpyObj<SyncCoordinatorService>;
+  let networkService: SpyObj<NetworkService>;
 
   beforeEach(async () => {
-    const queueServiceSpy = jasmine.createSpyObj('OrderQueueService', ['retryAll', 'retryOne', 'remove'], {
-      totalQueueSize: jasmine.createSpy().and.returnValue(0),
-      pendingCount: jasmine.createSpy().and.returnValue(0),
-      outOfSyncCount: jasmine.createSpy().and.returnValue(0),
-      queuedOrders: jasmine.createSpy().and.returnValue([]),
+    const queueServiceSpy = createSpyObj<OrderQueueService>('OrderQueueService', ['retryAll', 'retryOne', 'remove'], {
+      totalQueueSize: jest.fn().mockReturnValue(0),
+      pendingCount: jest.fn().mockReturnValue(0),
+      outOfSyncCount: jest.fn().mockReturnValue(0),
+      queuedOrders: jest.fn().mockReturnValue([]),
     });
-    const syncCoordinatorSpy = jasmine.createSpyObj('SyncCoordinatorService', ['syncQueue'], {
-      syncState: jasmine.createSpy().and.returnValue({ isSyncing: false, lastSyncAt: null, lastSyncResult: null }),
+    const syncCoordinatorSpy = createSpyObj<SyncCoordinatorService>('SyncCoordinatorService', ['syncQueue'], {
+      syncState: jest.fn().mockReturnValue({ isSyncing: false, lastSyncAt: null, lastSyncResult: null }),
     });
-    const networkServiceSpy = jasmine.createSpyObj('NetworkService', ['getIsOnline'], {
-      isOnline: jasmine.createSpy().and.returnValue(true),
+    const networkServiceSpy = createSpyObj<NetworkService>('NetworkService', ['getIsOnline'], {
+      isOnline: jest.fn().mockReturnValue(true),
     });
-    const loadingCtrlSpy = jasmine.createSpyObj('LoadingController', ['create']);
-    const toastCtrlSpy = jasmine.createSpyObj('ToastController', ['create']);
+    const loadingCtrlSpy = createSpyObj('LoadingController', ['create']);
+    const toastCtrlSpy = createSpyObj('ToastController', ['create']);
 
     await TestBed.configureTestingModule({
       imports: [OrderQueuePage, TranslateModule.forRoot()],
@@ -45,8 +46,8 @@ describe('OrderQueuePage', () => {
 
     fixture = TestBed.createComponent(OrderQueuePage);
     component = fixture.componentInstance;
-    syncCoordinator = TestBed.inject(SyncCoordinatorService) as jasmine.SpyObj<SyncCoordinatorService>;
-    networkService = TestBed.inject(NetworkService) as jasmine.SpyObj<NetworkService>;
+    syncCoordinator = TestBed.inject(SyncCoordinatorService) as SpyObj<SyncCoordinatorService>;
+    networkService = TestBed.inject(NetworkService) as SpyObj<NetworkService>;
   });
 
   it('should create', () => {
@@ -82,8 +83,8 @@ describe('OrderQueuePage', () => {
 
   describe('handleRefresh', () => {
     it('should call syncQueue when online', async () => {
-      networkService.getIsOnline.and.returnValue(true);
-      const event = { target: { complete: jasmine.createSpy('complete') } };
+      networkService.getIsOnline.mockReturnValue(true);
+      const event = { target: { complete: jest.fn() } };
 
       await component.handleRefresh(event);
 
@@ -92,8 +93,8 @@ describe('OrderQueuePage', () => {
     });
 
     it('should not call syncQueue when offline', async () => {
-      networkService.getIsOnline.and.returnValue(false);
-      const event = { target: { complete: jasmine.createSpy('complete') } };
+      networkService.getIsOnline.mockReturnValue(false);
+      const event = { target: { complete: jest.fn() } };
 
       await component.handleRefresh(event);
 

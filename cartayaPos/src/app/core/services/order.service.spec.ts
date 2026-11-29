@@ -1,5 +1,6 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { SelectedModifier } from '../models/order.model';
 import { Product } from '../models/product.model';
 import { OrderService } from './order.service';
@@ -8,7 +9,7 @@ import { StorageService } from './storage.service';
 describe('OrderService', () => {
   let service: OrderService;
   let httpMock: HttpTestingController;
-  let storageService: jasmine.SpyObj<StorageService>;
+  let storageService: SpyObj<StorageService>;
 
   const mockProduct: Product = {
     id: 'prod-1',
@@ -46,7 +47,7 @@ describe('OrderService', () => {
   const posId = 'pos-456';
 
   beforeEach(() => {
-    const storageServiceSpy = jasmine.createSpyObj('StorageService', [
+    const storageServiceSpy = createSpyObj('StorageService', [
       'set',
       'get',
       'remove',
@@ -64,12 +65,12 @@ describe('OrderService', () => {
     httpMock = TestBed.inject(HttpTestingController);
     storageService = TestBed.inject(
       StorageService
-    ) as jasmine.SpyObj<StorageService>;
+    ) as SpyObj<StorageService>;
 
     // Default storage mock to resolve immediately without data
-    storageService.get.and.returnValue(Promise.resolve(null));
-    storageService.set.and.returnValue(Promise.resolve());
-    storageService.remove.and.returnValue(Promise.resolve());
+    storageService.get.mockReturnValue(Promise.resolve(null));
+    storageService.set.mockReturnValue(Promise.resolve());
+    storageService.remove.mockReturnValue(Promise.resolve());
   });
 
   afterEach(() => {
@@ -120,7 +121,7 @@ describe('OrderService', () => {
 
   describe('addConfiguredProduct()', () => {
     it('should add a product with modifiers to the order', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, mockModifiers);
 
@@ -136,7 +137,7 @@ describe('OrderService', () => {
     });
 
     it('should add a product without modifiers to the order', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, []);
 
@@ -150,7 +151,7 @@ describe('OrderService', () => {
     });
 
     it('should calculate subtotal correctly with modifiers', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       // mockModifiers: Extra Cheese (+1.00 x 1) + Bacon (+2.00 x 2) = 5.00
       // Expected subtotal: 12.99 + 5.00 = 17.99
@@ -164,7 +165,7 @@ describe('OrderService', () => {
     });
 
     it('should calculate subtotal correctly without modifiers', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, []);
 
@@ -176,7 +177,7 @@ describe('OrderService', () => {
     });
 
     it('should generate unique ID for each item', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, []);
       service.addConfiguredProduct(mockProduct, [{ modifierId: 'other', name: 'Other', priceDelta: 0.5, quantity: 1 }]);
@@ -189,7 +190,7 @@ describe('OrderService', () => {
     });
 
     it('should update orderItems signal reactively', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       expect(service.itemCount()).toBe(0);
 
@@ -202,7 +203,7 @@ describe('OrderService', () => {
     });
 
     it('should persist to storage after adding item', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, mockModifiers);
 
@@ -213,7 +214,7 @@ describe('OrderService', () => {
     });
 
     it('should log error when product is missing required fields', () => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
       const invalidProduct = { ...mockProduct, id: undefined } as any;
 
       service.addConfiguredProduct(invalidProduct, []);
@@ -222,7 +223,7 @@ describe('OrderService', () => {
     });
 
     it('should log error when product has no defaultPrice', () => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
       const invalidProduct = { ...mockProduct, defaultPrice: undefined } as any;
 
       service.addConfiguredProduct(invalidProduct, []);
@@ -231,7 +232,7 @@ describe('OrderService', () => {
     });
 
     it('should log error when product has no defaultPrice.amount', () => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
       const invalidProduct = {
         ...mockProduct,
         defaultPrice: { id: 'price-1', currency: 'EUR' },
@@ -243,7 +244,7 @@ describe('OrderService', () => {
     });
 
     it('should handle modifiers with negative price delta (discounts)', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const discountModifier: SelectedModifier = {
         modifierId: 'mod-discount',
         name: 'Senior Discount',
@@ -262,7 +263,7 @@ describe('OrderService', () => {
     });
 
     it('should handle multiple modifiers of the same type', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const multipleModifiers: SelectedModifier[] = [
         {
           modifierId: 'mod-cheese',
@@ -283,7 +284,7 @@ describe('OrderService', () => {
     });
 
     it('should merge adding the same product multiple times into one line', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, []);
       service.addConfiguredProduct(mockProduct, []);
@@ -301,7 +302,7 @@ describe('OrderService', () => {
 
   describe('removeItem()', () => {
     beforeEach((done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       service.addConfiguredProduct(mockProduct, mockModifiers);
       setTimeout(() => done(), 10);
     });
@@ -334,7 +335,7 @@ describe('OrderService', () => {
 
     it('should persist to storage after removing item', (done) => {
       const itemId = service.orderItems()[0].id!;
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.removeItem(itemId);
 
@@ -346,7 +347,7 @@ describe('OrderService', () => {
 
     it('should remove order from storage when last item is removed', (done) => {
       const itemId = service.orderItems()[0].id!;
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.removeItem(itemId);
 
@@ -389,7 +390,7 @@ describe('OrderService', () => {
 
   describe('updateItemModifiers()', () => {
     beforeEach((done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       service.addConfiguredProduct(mockProduct, mockModifiers);
       setTimeout(() => done(), 10);
     });
@@ -461,7 +462,7 @@ describe('OrderService', () => {
 
     it('should persist to storage after updating modifiers', (done) => {
       const itemId = service.orderItems()[0].id!;
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.updateItemModifiers(itemId, []);
 
@@ -472,7 +473,7 @@ describe('OrderService', () => {
     });
 
     it('should log error when item not found', () => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
       service.updateItemModifiers('non-existent-id', []);
       expect(console.error).toHaveBeenCalled();
     });
@@ -529,7 +530,7 @@ describe('OrderService', () => {
 
   describe('clearOrder()', () => {
     beforeEach((done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       service.addConfiguredProduct(mockProduct, mockModifiers);
       service.addConfiguredProduct(mockProduct, []);
       setTimeout(() => done(), 10);
@@ -570,7 +571,7 @@ describe('OrderService', () => {
     });
 
     it('should remove order from storage', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.clearOrder();
 
@@ -581,10 +582,10 @@ describe('OrderService', () => {
     });
 
     it('should clear order state even when storage fails', (done) => {
-      storageService.remove.and.returnValue(
+      storageService.remove.mockReturnValue(
         Promise.reject(new Error('Storage error'))
       );
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
 
       service.clearOrder();
 
@@ -600,7 +601,7 @@ describe('OrderService', () => {
 
   describe('submitOrder()', () => {
     beforeEach((done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       service.addConfiguredProduct(mockProduct, mockModifiers);
       setTimeout(() => done(), 10);
     });
@@ -619,7 +620,7 @@ describe('OrderService', () => {
     });
 
     it('should POST to correct API endpoint', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.submitOrder(posId, tenantId).subscribe(() => {
         setTimeout(() => {
@@ -636,7 +637,7 @@ describe('OrderService', () => {
     });
 
     it('should construct correct request payload', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.submitOrder(posId, tenantId).subscribe(() => {
         done();
@@ -659,7 +660,7 @@ describe('OrderService', () => {
     });
 
     it('should map modifiers correctly in payload', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.submitOrder(posId, tenantId).subscribe(() => {
         done();
@@ -681,7 +682,7 @@ describe('OrderService', () => {
     });
 
     it('should clear order on successful submission', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       expect(service.itemCount()).toBe(1);
 
@@ -699,7 +700,7 @@ describe('OrderService', () => {
     });
 
     it('should set isSubmitting to false after success', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.submitOrder(posId, tenantId).subscribe(() => {
         setTimeout(() => {
@@ -717,7 +718,7 @@ describe('OrderService', () => {
     it('should set isSubmitting to false on error', (done) => {
       service.submitOrder(posId, tenantId).subscribe(
         () => {
-          fail('should have errored');
+          done(new Error('should have errored'));
         },
         () => {
           setTimeout(() => {
@@ -738,7 +739,7 @@ describe('OrderService', () => {
 
       service.submitOrder(posId, tenantId).subscribe(
         () => {
-          fail('should have errored');
+          done(new Error('should have errored'));
         },
         () => {
           setTimeout(() => {
@@ -755,11 +756,11 @@ describe('OrderService', () => {
     });
 
     it('should log error on submission failure', (done) => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
 
       service.submitOrder(posId, tenantId).subscribe(
         () => {
-          fail('should have errored');
+          done(new Error('should have errored'));
         },
         () => {
           expect(console.error).toHaveBeenCalled();
@@ -776,7 +777,7 @@ describe('OrderService', () => {
     it('should handle 500 server error', (done) => {
       service.submitOrder(posId, tenantId).subscribe(
         () => {
-          fail('should have errored');
+          done(new Error('should have errored'));
         },
         () => {
           setTimeout(() => {
@@ -793,7 +794,7 @@ describe('OrderService', () => {
     });
 
     it('should return Observable with SubmitOrderResponse', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.submitOrder(posId, tenantId).subscribe((response) => {
         expect(response.orderId).toBe('order-1');
@@ -810,8 +811,8 @@ describe('OrderService', () => {
     });
 
     it('should submit order with multiple items', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, []);
 
@@ -837,7 +838,7 @@ describe('OrderService', () => {
 
   describe('Computed Signals', () => {
     beforeEach((done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       done();
     });
 
@@ -1016,7 +1017,7 @@ describe('OrderService', () => {
         timestamp: Date.now(),
       };
 
-      storageService.get.and.returnValue(Promise.resolve(storedOrder));
+      storageService.get.mockReturnValue(Promise.resolve(storedOrder));
 
       // Create a new service instance to trigger initialization
       const newService = TestBed.inject(OrderService);
@@ -1034,7 +1035,7 @@ describe('OrderService', () => {
         timestamp: Date.now(),
       };
 
-      storageService.get.and.returnValue(Promise.resolve(storedOrder));
+      storageService.get.mockReturnValue(Promise.resolve(storedOrder));
 
       const newService = TestBed.inject(OrderService);
 
@@ -1044,7 +1045,7 @@ describe('OrderService', () => {
     });
 
     it('should handle missing storage gracefully', async () => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       const newService = TestBed.inject(OrderService);
 
@@ -1054,8 +1055,8 @@ describe('OrderService', () => {
     });
 
     it('should handle storage load error gracefully', async () => {
-      spyOn(console, 'error');
-      storageService.get.and.returnValue(
+      jest.spyOn(console, 'error').mockImplementation();
+      storageService.get.mockReturnValue(
         Promise.reject(new Error('Storage error'))
       );
 
@@ -1068,8 +1069,8 @@ describe('OrderService', () => {
     });
 
     it('should handle storage save error gracefully', (done) => {
-      spyOn(console, 'error');
-      storageService.set.and.returnValue(
+      jest.spyOn(console, 'error').mockImplementation();
+      storageService.set.mockReturnValue(
         Promise.reject(new Error('Storage error'))
       );
 
@@ -1083,7 +1084,7 @@ describe('OrderService', () => {
     });
 
     it('should not prevent order operations if storage fails', (done) => {
-      storageService.set.and.returnValue(
+      storageService.set.mockReturnValue(
         Promise.reject(new Error('Storage error'))
       );
 
@@ -1102,7 +1103,7 @@ describe('OrderService', () => {
   describe('Pricing with includedQuantity', () => {
     describe('Single modifier scenarios', () => {
       it('should charge zero when selected quantity equals includedQuantity', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-cheese',
@@ -1126,7 +1127,7 @@ describe('OrderService', () => {
       });
 
       it('should charge zero when selected quantity is less than includedQuantity', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-cheese',
@@ -1150,7 +1151,7 @@ describe('OrderService', () => {
       });
 
       it('should charge for excess when selected quantity exceeds includedQuantity', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-cheese',
@@ -1174,7 +1175,7 @@ describe('OrderService', () => {
       });
 
       it('should charge full amount when includedQuantity is zero', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-cheese',
@@ -1198,7 +1199,7 @@ describe('OrderService', () => {
       });
 
       it('should handle undefined includedQuantity as zero', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-cheese',
@@ -1223,7 +1224,7 @@ describe('OrderService', () => {
       });
 
       it('should calculate correctly with large includedQuantity values', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-sauce',
@@ -1249,7 +1250,7 @@ describe('OrderService', () => {
 
     describe('Multiple modifiers with includedQuantity', () => {
       it('should calculate correctly with mixed included/non-included modifiers', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-cheese',
@@ -1280,7 +1281,7 @@ describe('OrderService', () => {
       });
 
       it('should calculate correctly when all modifiers have included quantities', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-1',
@@ -1319,7 +1320,7 @@ describe('OrderService', () => {
       });
 
       it('should calculate correctly with no modifiers having included quantities', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-1',
@@ -1352,7 +1353,7 @@ describe('OrderService', () => {
 
     describe('Negative prices with includedQuantity', () => {
       it('should apply discount correctly with includedQuantity', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-discount',
@@ -1375,7 +1376,7 @@ describe('OrderService', () => {
       });
 
       it('should handle negative price with included quantity not charged', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-credit',
@@ -1400,7 +1401,7 @@ describe('OrderService', () => {
 
     describe('Floating-point precision with includedQuantity', () => {
       it('should handle cent-level prices correctly', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-precise',
@@ -1423,7 +1424,7 @@ describe('OrderService', () => {
       });
 
       it('should handle multiple modifiers with fractional prices', (done) => {
-        storageService.set.and.returnValue(Promise.resolve());
+        storageService.set.mockReturnValue(Promise.resolve());
         const modifiers: SelectedModifier[] = [
           {
             modifierId: 'mod-1',
@@ -1467,7 +1468,7 @@ describe('OrderService', () => {
       // - Expected: €4.00 (Jamon is included in base, no extra charge)
       // - Bug was showing: €3.00 (incorrectly subtracting the modifier price)
       
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       
       const sandwich = {
         ...mockProduct,
@@ -1507,7 +1508,7 @@ describe('OrderService', () => {
 
   describe('Edge Cases', () => {
     it('should handle products with zero base price', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const freeProduct = { ...mockProduct, defaultPrice: { id: 'price-1', amount: 0, currency: 'EUR' } };
 
       service.addConfiguredProduct(freeProduct, mockModifiers);
@@ -1521,7 +1522,7 @@ describe('OrderService', () => {
     });
 
     it('should handle products with very large prices', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const expensiveProduct = { ...mockProduct, defaultPrice: { id: 'price-1', amount: 999999.99, currency: 'EUR' } };
 
       service.addConfiguredProduct(expensiveProduct, mockModifiers);
@@ -1534,7 +1535,7 @@ describe('OrderService', () => {
     });
 
     it('should handle empty order submission', (done) => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       service.submitOrder(posId, tenantId).subscribe(() => {
         done();
@@ -1552,7 +1553,7 @@ describe('OrderService', () => {
     });
 
     it('should handle modifiers with zero quantity', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const zeroQtyModifier: SelectedModifier = {
         modifierId: 'mod-zero',
         name: 'Test',
@@ -1571,7 +1572,7 @@ describe('OrderService', () => {
     });
 
     it('should handle very large modifier quantities', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
       const largeQtyModifier: SelectedModifier = {
         modifierId: 'mod-large',
         name: 'Test',
@@ -1594,8 +1595,8 @@ describe('OrderService', () => {
 
   describe('Integration', () => {
     it('should complete a full order lifecycle', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       // Add items
       service.addConfiguredProduct(mockProduct, mockModifiers);
@@ -1644,7 +1645,7 @@ describe('OrderService', () => {
     });
 
     it('should handle concurrent operations correctly', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.addConfiguredProduct(mockProduct, []);
       service.addConfiguredProduct(mockProduct, mockModifiers);
@@ -1661,7 +1662,7 @@ describe('OrderService', () => {
     });
 
     it('should maintain order consistency across operations', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       // Add multiple items with different configurations
       const mods1: SelectedModifier[] = [{ modifierId: 'm1', name: 'Extra', priceDelta: 1.0, quantity: 1 }];
@@ -1749,8 +1750,8 @@ describe('OrderService', () => {
 
   describe('Order Submission with includedQuantity', () => {
     it('should submit order with correct totalAmount calculated using includedQuantity', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       // Add item with modifiers that have includedQuantity
       const modifiers: SelectedModifier[] = [
@@ -1798,8 +1799,8 @@ describe('OrderService', () => {
     });
 
     it('should submit order with multiple items having different includedQuantity values', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       // Item 1: Modifier with includedQuantity=2, selected=3 → charge for 1
       const mods1: SelectedModifier[] = [
@@ -1856,8 +1857,8 @@ describe('OrderService', () => {
     });
 
     it('should calculate and submit order where includedQuantity covers all selected quantity', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       // Modifier with includedQuantity=5, selected=3 → no charge (all included)
       const modifiers: SelectedModifier[] = [
@@ -1900,8 +1901,8 @@ describe('OrderService', () => {
     });
 
     it('should handle order submission with mixed included/non-included modifiers', (done) => {
-      storageService.set.and.returnValue(Promise.resolve());
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       // Multiple modifiers with different includedQuantity values
       const modifiers: SelectedModifier[] = [

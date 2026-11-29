@@ -15,16 +15,17 @@ import { ProductService } from '../../core/services/product.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { DEFAULT_MAX_MODIFIER_QUANTITY, ModifiersPage } from './modifiers.page';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('ModifiersPage', () => {
   let component: ModifiersPage;
   let fixture: ComponentFixture<ModifiersPage>;
-  let modifierService: jasmine.SpyObj<ModifierService>;
-  let orderService: jasmine.SpyObj<OrderService>;
-  let tenantService: jasmine.SpyObj<TenantService>;
-  let posService: jasmine.SpyObj<PosService>;
-  let router: jasmine.SpyObj<Router>;
-  let toastController: jasmine.SpyObj<ToastController>;
+  let modifierService: SpyObj<ModifierService>;
+  let orderService: SpyObj<OrderService>;
+  let tenantService: SpyObj<TenantService>;
+  let posService: SpyObj<PosService>;
+  let router: SpyObj<Router>;
+  let toastController: SpyObj<ToastController>;
   let activatedRoute: any;
 
   const mockModifiers: Modifier[] = [
@@ -82,36 +83,36 @@ describe('ModifiersPage', () => {
   };
 
   beforeEach(async () => {
-    const modifierServiceSpy = jasmine.createSpyObj('ModifierService', [
+    const modifierServiceSpy = createSpyObj('ModifierService', [
       'fetchProductModifiers',
     ]);
-    const orderServiceSpy = jasmine.createSpyObj('OrderService', [
+    const orderServiceSpy = createSpyObj('OrderService', [
       'addConfiguredProduct',
       'updateItemModifiers',
     ]);
-    const tenantServiceSpy = jasmine.createSpyObj('TenantService', [
+    const tenantServiceSpy = createSpyObj('TenantService', [
       'getSelectedTenant',
     ]);
-    const posServiceSpy = jasmine.createSpyObj('PosService', [
+    const posServiceSpy = createSpyObj('PosService', [
       'getSelectedPos',
     ]);
-    const routerSpy = jasmine.createSpyObj(
+    const routerSpy = createSpyObj<Router>(
       'Router',
       ['navigate', 'getCurrentNavigation', 'createUrlTree', 'serializeUrl'],
       { events: EMPTY, url: '/' }
     );
-    const toastControllerSpy = jasmine.createSpyObj('ToastController', [
+    const toastControllerSpy = createSpyObj('ToastController', [
       'create',
     ]);
 
-    toastControllerSpy.create.and.returnValue(
+    toastControllerSpy.create.mockReturnValue(
       Promise.resolve({ present: () => Promise.resolve() })
     );
 
     activatedRoute = {
       snapshot: {
         paramMap: {
-          get: jasmine.createSpy('get').and.returnValue('prod-1'),
+          get: jest.fn().mockReturnValue('prod-1'),
         },
       },
     };
@@ -126,7 +127,7 @@ describe('ModifiersPage', () => {
         { provide: Router, useValue: routerSpy },
         { provide: ToastController, useValue: toastControllerSpy },
         { provide: ActivatedRoute, useValue: activatedRoute },
-        { provide: ProductService, useValue: jasmine.createSpyObj('ProductService', ['filteredProducts', 'fetchProducts']) },
+        { provide: ProductService, useValue: createSpyObj('ProductService', ['filteredProducts', 'fetchProducts']) },
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -134,27 +135,27 @@ describe('ModifiersPage', () => {
 
     modifierService = TestBed.inject(
       ModifierService
-    ) as jasmine.SpyObj<ModifierService>;
-    orderService = TestBed.inject(OrderService) as jasmine.SpyObj<OrderService>;
+    ) as SpyObj<ModifierService>;
+    orderService = TestBed.inject(OrderService) as SpyObj<OrderService>;
     tenantService = TestBed.inject(
       TenantService
-    ) as jasmine.SpyObj<TenantService>;
-    posService = TestBed.inject(PosService) as jasmine.SpyObj<PosService>;
-    router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    ) as SpyObj<TenantService>;
+    posService = TestBed.inject(PosService) as SpyObj<PosService>;
+    router = TestBed.inject(Router) as SpyObj<Router>;
     toastController = TestBed.inject(
       ToastController
-    ) as jasmine.SpyObj<ToastController>;
+    ) as SpyObj<ToastController>;
 
     // Setup default return values
-    tenantService.getSelectedTenant.and.returnValue(mockTenant as any);
-    posService.getSelectedPos.and.returnValue(mockPos as any);
-    modifierService.fetchProductModifiers.and.returnValue(of(mockModifiers));
-    router.getCurrentNavigation.and.returnValue(null);
+    tenantService.getSelectedTenant.mockReturnValue(mockTenant as any);
+    posService.getSelectedPos.mockReturnValue(mockPos as any);
+    modifierService.fetchProductModifiers.mockReturnValue(of(mockModifiers));
+    router.getCurrentNavigation.mockReturnValue(null);
 
     const mockToast = {
-      present: jasmine.createSpy('present'),
+      present: jest.fn(),
     };
-    toastController.create.and.returnValue(Promise.resolve(mockToast as any));
+    toastController.create.mockReturnValue(Promise.resolve(mockToast as any));
 
     fixture = TestBed.createComponent(ModifiersPage);
     component = fixture.componentInstance;
@@ -176,14 +177,14 @@ describe('ModifiersPage', () => {
     });
 
     it('should set error if productId is missing', () => {
-      activatedRoute.snapshot.paramMap.get.and.returnValue(null);
+      activatedRoute.snapshot.paramMap.get.mockReturnValue(null);
       fixture.detectChanges();
 
       expect(component.error()).toEqual('Invalid product ID');
     });
 
     it('should set error if tenant or pos is not selected', () => {
-      tenantService.getSelectedTenant.and.returnValue(null);
+      tenantService.getSelectedTenant.mockReturnValue(null);
       fixture.detectChanges();
 
       expect(component.error()).toEqual('Tenant or POS configuration missing');
@@ -199,7 +200,7 @@ describe('ModifiersPage', () => {
     });
 
     it('should handle fetch error gracefully', (done) => {
-      modifierService.fetchProductModifiers.and.returnValue(
+      modifierService.fetchProductModifiers.mockReturnValue(
         throwError(() => new Error('Fetch failed'))
       );
       fixture.detectChanges();
@@ -305,7 +306,7 @@ describe('ModifiersPage', () => {
         component.incrementModifier('mod-1');
       }
       expect(component.selectedModifiers().get('mod-1')).toBe(DEFAULT_MAX_MODIFIER_QUANTITY);
-      expect(component.isIncrementDisabled(modifier)).toBeTrue();
+      expect(component.isIncrementDisabled(modifier)).toBe(true);
     });
   });
 
@@ -324,7 +325,7 @@ describe('ModifiersPage', () => {
 
       setTimeout(() => {
         expect(orderService.addConfiguredProduct).toHaveBeenCalled();
-        const call = orderService.addConfiguredProduct.calls.mostRecent();
+        const call = { args: orderService.addConfiguredProduct.mock.lastCall! };
         expect(call.args[0]).toEqual(mockProduct);
 
         const modifiers = call.args[1] as SelectedModifier[];
@@ -354,7 +355,7 @@ describe('ModifiersPage', () => {
       component.confirmSelection();
 
       setTimeout(() => {
-        const call = orderService.addConfiguredProduct.calls.mostRecent();
+        const call = { args: orderService.addConfiguredProduct.mock.lastCall! };
         const modifiers = call.args[1] as SelectedModifier[];
         expect(modifiers.length).toBe(1);
         expect(modifiers[0].modifierId).toBe('mod-1');
@@ -378,7 +379,7 @@ describe('ModifiersPage', () => {
 
       setTimeout(() => {
         expect(toastController.create).toHaveBeenCalledWith(
-          jasmine.objectContaining({
+          expect.objectContaining({
             duration: 2000,
             position: 'top',
             color: 'success',
@@ -430,7 +431,7 @@ describe('ModifiersPage', () => {
 
       setTimeout(() => {
         expect(toastController.create).toHaveBeenCalledWith(
-          jasmine.objectContaining({
+          expect.objectContaining({
             duration: 2000,
             position: 'top',
             color: 'success',
@@ -443,9 +444,9 @@ describe('ModifiersPage', () => {
 
   describe('Retry Fetch Modifiers', () => {
     it('should refetch modifiers after retry', () => {
-      modifierService.fetchProductModifiers.calls.reset();
+      modifierService.fetchProductModifiers.mockClear();
       fixture.detectChanges();
-      modifierService.fetchProductModifiers.calls.reset();
+      modifierService.fetchProductModifiers.mockClear();
 
       component.retryFetchModifiers();
 
@@ -460,8 +461,8 @@ describe('ModifiersPage', () => {
   describe('Component Cleanup', () => {
     it('should unsubscribe on destroy', () => {
       fixture.detectChanges();
-      spyOn(component['destroy$'], 'next');
-      spyOn(component['destroy$'], 'complete');
+      jest.spyOn(component['destroy$'], 'next').mockImplementation();
+      jest.spyOn(component['destroy$'], 'complete').mockImplementation();
 
       component.ngOnDestroy();
 

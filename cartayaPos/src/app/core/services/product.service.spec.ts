@@ -7,13 +7,14 @@ import { Product } from '../models/product.model';
 import { ProductService } from './product.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('ProductService', () => {
   let service: ProductService;
   let httpMock: HttpTestingController;
-  let storageService: jasmine.SpyObj<StorageService>;
-  let tenantService: jasmine.SpyObj<TenantService>;
-  let router: jasmine.SpyObj<Router>;
+  let storageService: SpyObj<StorageService>;
+  let tenantService: SpyObj<TenantService>;
+  let router: SpyObj<Router>;
 
   const mockProducts: Product[] = [
     {
@@ -65,17 +66,17 @@ describe('ProductService', () => {
   const tenantId = 'tenant-123';
 
   beforeEach(() => {
-    const storageServiceSpy = jasmine.createSpyObj('StorageService', [
+    const storageServiceSpy = createSpyObj<StorageService>('StorageService', [
       'set',
       'get',
       'remove',
       'clear',
     ]);
-    const tenantServiceSpy = jasmine.createSpyObj('TenantService', [
+    const tenantServiceSpy = createSpyObj<TenantService>('TenantService', [
       'getCurrentTenantId',
     ]);
-    const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
-    tenantServiceSpy.getCurrentTenantId.and.returnValue(tenantId);
+    const routerSpy = createSpyObj<Router>('Router', ['navigate']);
+    tenantServiceSpy.getCurrentTenantId.mockReturnValue(tenantId);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, TranslateModule.forRoot()],
@@ -91,11 +92,11 @@ describe('ProductService', () => {
     httpMock = TestBed.inject(HttpTestingController);
     storageService = TestBed.inject(
       StorageService
-    ) as jasmine.SpyObj<StorageService>;
+    ) as SpyObj<StorageService>;
     tenantService = TestBed.inject(
       TenantService
-    ) as jasmine.SpyObj<TenantService>;
-    router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    ) as SpyObj<TenantService>;
+    router = TestBed.inject(Router) as SpyObj<Router>;
   });
 
   afterEach(() => {
@@ -131,7 +132,7 @@ describe('ProductService', () => {
 
   describe('fetchProducts()', () => {
     it('should fetch products and update signal', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual(mockProducts);
@@ -152,7 +153,7 @@ describe('ProductService', () => {
 
     it('should set isLoading during fetch', (done) => {
       expect(service.isLoading()).toBe(false);
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       const subscription = service.fetchProducts(tenantId).subscribe(() => {
         expect(service.isLoading()).toBe(false);
@@ -172,7 +173,7 @@ describe('ProductService', () => {
     });
 
     it('should use currently selected tenant when no tenantId provided', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts().subscribe(() => {
         expect(tenantService.getCurrentTenantId).toHaveBeenCalled();
@@ -189,7 +190,7 @@ describe('ProductService', () => {
     });
 
     it('should return empty array when no tenant ID available', (done) => {
-      tenantService.getCurrentTenantId.and.returnValue(null);
+      tenantService.getCurrentTenantId.mockReturnValue(null);
 
       service.fetchProducts().subscribe((products) => {
         expect(products).toEqual([]);
@@ -199,7 +200,7 @@ describe('ProductService', () => {
     });
 
     it('should extract data from response', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual(mockProducts);
@@ -217,12 +218,12 @@ describe('ProductService', () => {
     });
 
     it('should cache products after successful fetch', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(storageService.set).toHaveBeenCalled();
-        const callArgs = storageService.set.calls.mostRecent().args;
+        const callArgs = storageService.set.mock.lastCall!;
         expect(callArgs[0]).toMatch(/^products_/);
         const cachedData = callArgs[1] as { products: Product[]; tenantId: string; timestamp: number };
         expect(cachedData.products).toEqual(mockProducts);
@@ -244,7 +245,7 @@ describe('ProductService', () => {
         timestamp: Date.now(),
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(cache));
+      storageService.get.mockReturnValue(Promise.resolve(cache));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual(mockProducts);
@@ -265,9 +266,9 @@ describe('ProductService', () => {
         timestamp: Date.now() - 16 * 60 * 1000, // 16 minutes ago (cache TTL is 15 minutes)
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(expiredCache));
-      storageService.remove.and.returnValue(Promise.resolve());
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(expiredCache));
+      storageService.remove.mockReturnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual(mockProducts);
@@ -290,13 +291,13 @@ describe('ProductService', () => {
         timestamp: Date.now() - 16 * 60 * 1000,
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(expiredCache));
-      storageService.remove.and.returnValue(Promise.resolve());
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(expiredCache));
+      storageService.remove.mockReturnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(storageService.remove).toHaveBeenCalledWith(
-          jasmine.stringMatching(/^products_/)
+          expect.stringMatching(/^products_/)
         );
         done();
       });
@@ -408,18 +409,18 @@ describe('ProductService', () => {
 
   describe('Caching', () => {
     it('should cache products after successful fetch', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(storageService.set).toHaveBeenCalled();
-        const callArgs = storageService.set.calls.mostRecent().args;
+        const callArgs = storageService.set.mock.lastCall!;
         expect(callArgs[0]).toMatch(/^products_/);
         expect(callArgs[1]).toEqual(
-          jasmine.objectContaining({
+          expect.objectContaining({
             products: mockProducts,
             tenantId,
-            timestamp: jasmine.any(Number),
+            timestamp: expect.any(Number),
           })
         );
         done();
@@ -440,7 +441,7 @@ describe('ProductService', () => {
         timestamp: Date.now() - 5 * 60 * 1000, // 5 minutes ago (within 15 min TTL)
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(cache));
+      storageService.get.mockReturnValue(Promise.resolve(cache));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.products()).toEqual(mockProducts);
@@ -459,9 +460,9 @@ describe('ProductService', () => {
         timestamp: Date.now() - 20 * 60 * 1000, // 20 minutes ago (expired)
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(expiredCache));
-      storageService.remove.and.returnValue(Promise.resolve());
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(expiredCache));
+      storageService.remove.mockReturnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.products()).toEqual(mockProducts);
@@ -478,17 +479,17 @@ describe('ProductService', () => {
     });
 
     it('should call clearCache for specific tenant', async () => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       await service.clearCache(tenantId);
 
       expect(storageService.remove).toHaveBeenCalledWith(
-        jasmine.stringMatching(/^products_/)
+        expect.stringMatching(/^products_/)
       );
     });
 
     it('should clear all product caches when no tenantId provided', async () => {
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
       localStorage.setItem(`products_${tenantId}`, '{}');
       try {
         await service.clearCache();
@@ -499,8 +500,8 @@ describe('ProductService', () => {
     });
 
     it('should handle malformed cache gracefully', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.products()).toEqual(mockProducts);
@@ -521,7 +522,7 @@ describe('ProductService', () => {
 
   describe('Error Handling', () => {
     it('should emit empty array on network error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual([]);
@@ -539,7 +540,7 @@ describe('ProductService', () => {
     });
 
     it('should not crash on 404 error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual([]);
@@ -556,7 +557,7 @@ describe('ProductService', () => {
     });
 
     it('should not crash on 500 error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         expect(products).toEqual([]);
@@ -574,7 +575,7 @@ describe('ProductService', () => {
 
     it('should set isLoading to false on error', (done) => {
       expect(service.isLoading()).toBe(false);
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.isLoading()).toBe(false);
@@ -593,7 +594,7 @@ describe('ProductService', () => {
     });
 
     it('should handle malformed API response gracefully', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         // Should return empty array even with malformed response
@@ -612,7 +613,7 @@ describe('ProductService', () => {
     });
 
     it('should not crash on null response data', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe((products) => {
         // Should handle null data gracefully
@@ -630,8 +631,8 @@ describe('ProductService', () => {
     });
 
     it('should log errors to console', (done) => {
-      spyOn(console, 'error');
-      storageService.get.and.returnValue(Promise.resolve(null));
+      jest.spyOn(console, 'error').mockImplementation();
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(console.error).toHaveBeenCalled();
@@ -648,7 +649,7 @@ describe('ProductService', () => {
     });
 
     it('should set error signal with user-friendly message on network error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBe('AUTH.ERRORS.SERVER_UNREACHABLE');
@@ -665,7 +666,7 @@ describe('ProductService', () => {
     });
 
     it('should set error signal with 401 message on unauthorized error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBe('API_ERRORS.SESSION_EXPIRED');
@@ -682,7 +683,7 @@ describe('ProductService', () => {
     });
 
     it('should set error signal with 403 message on forbidden error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBe('API_ERRORS.MISSING_PERMISSIONS');
@@ -699,7 +700,7 @@ describe('ProductService', () => {
     });
 
     it('should set error signal with 500 message on server error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBe('API_ERRORS.INTERNAL_ERROR');
@@ -716,7 +717,7 @@ describe('ProductService', () => {
     });
 
     it('should set generic error message for other errors', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBe('API_ERRORS.UNKNOWN_ERROR');
@@ -733,7 +734,7 @@ describe('ProductService', () => {
     });
 
     it('should redirect to login on 401 error', (done) => {
-      storageService.get.and.returnValue(Promise.resolve(null));
+      storageService.get.mockReturnValue(Promise.resolve(null));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
@@ -755,7 +756,7 @@ describe('ProductService', () => {
         timestamp: Date.now(),
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(cache));
+      storageService.get.mockReturnValue(Promise.resolve(cache));
 
       service.fetchProducts(tenantId, true).subscribe((products) => {
         expect(products).toEqual(mockProducts);
@@ -778,8 +779,8 @@ describe('ProductService', () => {
         timestamp: Date.now(),
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(cache));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(cache));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId, true).subscribe(() => {
         expect(service.products()).toEqual(mockProducts);
@@ -798,8 +799,8 @@ describe('ProductService', () => {
 
     it('should clear error signal on successful fetch', (done) => {
       service.error.set('Previous error');
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBeNull();
@@ -822,7 +823,7 @@ describe('ProductService', () => {
         timestamp: Date.now(),
         tenantId,
       };
-      storageService.get.and.returnValue(Promise.resolve(cache));
+      storageService.get.mockReturnValue(Promise.resolve(cache));
 
       service.fetchProducts(tenantId).subscribe(() => {
         expect(service.error()).toBeNull();
@@ -879,8 +880,8 @@ describe('ProductService', () => {
       httpMock.expectOne((r) => r.url.includes(`/tenants/${id}/products`));
 
     it('should complete full fetch and filter workflow', async () => {
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       const result = firstValueFrom(service.fetchProducts(tenantId));
       await flushAsync();
@@ -901,8 +902,8 @@ describe('ProductService', () => {
     });
 
     it('should handle cache and filter operations together', async () => {
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       // First fetch
       const first = firstValueFrom(service.fetchProducts(tenantId));
@@ -914,7 +915,7 @@ describe('ProductService', () => {
       expect(service.filteredProducts().length).toBe(1);
 
       // Second fetch should use the cache the first one wrote
-      storageService.get.and.returnValue(
+      storageService.get.mockReturnValue(
         Promise.resolve({ products: mockProducts, timestamp: Date.now(), tenantId })
       );
       await firstValueFrom(service.fetchProducts(tenantId));
@@ -931,8 +932,8 @@ describe('ProductService', () => {
       const tenant1Products = [mockProducts[0], mockProducts[1]];
       const tenant2Products = [mockProducts[2], mockProducts[3]];
 
-      storageService.get.and.returnValue(Promise.resolve(null));
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      storageService.set.mockReturnValue(Promise.resolve());
 
       // Fetch for tenant 1
       const first = firstValueFrom(service.fetchProducts(tenant1));

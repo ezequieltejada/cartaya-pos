@@ -17,17 +17,18 @@ import { Order, OrderItem } from '../../models/order.model';
 import { OrderHistoryService } from '../../services/order-history.service';
 import { Printer } from '../../services/printer';
 import { OrderDetailPage } from './order-detail.page';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('OrderDetailPage - Print Functionality', () => {
   let component: OrderDetailPage;
   let fixture: ComponentFixture<OrderDetailPage>;
-  let mockPrinter: jasmine.SpyObj<Printer>;
-  let mockToastCtrl: jasmine.SpyObj<ToastController>;
-  let mockLoadingCtrl: jasmine.SpyObj<LoadingController>;
-  let mockOrderHistoryService: jasmine.SpyObj<OrderHistoryService>;
-  let mockTenantService: jasmine.SpyObj<TenantService>;
-  let mockPosService: jasmine.SpyObj<PosService>;
-  let mockRouter: jasmine.SpyObj<Router>;
+  let mockPrinter: SpyObj<Printer>;
+  let mockToastCtrl: SpyObj<ToastController>;
+  let mockLoadingCtrl: SpyObj<LoadingController>;
+  let mockOrderHistoryService: SpyObj<OrderHistoryService>;
+  let mockTenantService: SpyObj<TenantService>;
+  let mockPosService: SpyObj<PosService>;
+  let mockRouter: SpyObj<Router>;
   let mockActivatedRoute: any;
 
   const mockOrder: Order = {
@@ -57,7 +58,7 @@ describe('OrderDetailPage - Print Functionality', () => {
   };
 
   beforeEach(async () => {
-    mockPrinter = jasmine.createSpyObj('Printer', [
+    mockPrinter = createSpyObj('Printer', [
       'printReceipt',
       'connect',
       'disconnect',
@@ -65,36 +66,36 @@ describe('OrderDetailPage - Print Functionality', () => {
     mockPrinter.isConnected = true;
     mockPrinter.selectedPrinter = { name: 'Test Printer', address: '00:11:22' };
 
-    mockToastCtrl = jasmine.createSpyObj('ToastController', ['create']);
-    mockLoadingCtrl = jasmine.createSpyObj('LoadingController', ['create']);
-    mockOrderHistoryService = jasmine.createSpyObj('OrderHistoryService', [
+    mockToastCtrl = createSpyObj('ToastController', ['create']);
+    mockLoadingCtrl = createSpyObj('LoadingController', ['create']);
+    mockOrderHistoryService = createSpyObj('OrderHistoryService', [
       'getOrderHistory',
     ]);
-    mockTenantService = jasmine.createSpyObj('TenantService', [
+    mockTenantService = createSpyObj('TenantService', [
       'getCurrentTenantId',
     ]);
-    mockPosService = jasmine.createSpyObj('PosService', ['getSelectedPos']);
-    mockRouter = jasmine.createSpyObj('Router', ['navigate']);
+    mockPosService = createSpyObj('PosService', ['getSelectedPos']);
+    mockRouter = createSpyObj('Router', ['navigate']);
 
     mockActivatedRoute = {
       snapshot: {
         paramMap: {
-          get: jasmine.createSpy('get').and.returnValue('order-123'),
+          get: jest.fn().mockReturnValue('order-123'),
         },
       },
     };
 
-    const mockToast = { present: jasmine.createSpy('present') };
+    const mockToast = { present: jest.fn() };
     const mockLoading = { 
-      present: jasmine.createSpy('present'),
-      dismiss: jasmine.createSpy('dismiss')
+      present: jest.fn(),
+      dismiss: jest.fn()
     };
 
-    mockToastCtrl.create.and.returnValue(Promise.resolve(mockToast as any));
-    mockLoadingCtrl.create.and.returnValue(Promise.resolve(mockLoading as any));
-    mockOrderHistoryService.getOrderHistory.and.returnValue(of([mockOrder]));
-    mockTenantService.getCurrentTenantId.and.returnValue('tenant-123');
-    mockPosService.getSelectedPos.and.returnValue({
+    mockToastCtrl.create.mockReturnValue(Promise.resolve(mockToast as any));
+    mockLoadingCtrl.create.mockReturnValue(Promise.resolve(mockLoading as any));
+    mockOrderHistoryService.getOrderHistory.mockReturnValue(of([mockOrder]));
+    mockTenantService.getCurrentTenantId.mockReturnValue('tenant-123');
+    mockPosService.getSelectedPos.mockReturnValue({
       id: 'pos-123',
       name: 'Main Counter',
     } as any);
@@ -106,7 +107,7 @@ describe('OrderDetailPage - Print Functionality', () => {
         provideHttpClientTesting(),
         {
           provide: ProductService,
-          useValue: jasmine.createSpyObj('ProductService', ['fetchProductsWithPrices'], { products: signal([]) }),
+          useValue: createSpyObj<ProductService>('ProductService', ['fetchProductsWithPrices'], { products: signal([]) }),
         },
         { provide: Printer, useValue: mockPrinter },
         { provide: ToastController, useValue: mockToastCtrl },
@@ -131,8 +132,8 @@ describe('OrderDetailPage - Print Functionality', () => {
       await component.printOrder();
 
       expect(mockToastCtrl.create).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          message: jasmine.stringContaining(
+        expect.objectContaining({
+          message: expect.stringContaining(
             'Printer not connected'
           ),
           color: 'danger',
@@ -147,7 +148,7 @@ describe('OrderDetailPage - Print Functionality', () => {
       await component.printOrder();
 
       expect(mockToastCtrl.create).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           message: 'No order loaded',
           color: 'danger',
         })
@@ -157,12 +158,12 @@ describe('OrderDetailPage - Print Functionality', () => {
     it('should start printing with loading indicator when conditions are met', async () => {
       component.order.set(mockOrder);
       mockPrinter.isConnected = true;
-      mockPrinter.printReceipt.and.returnValue(Promise.resolve());
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
 
       await component.printOrder();
 
       expect(mockLoadingCtrl.create).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           message: 'Printing...',
           spinner: 'crescent',
         })
@@ -172,13 +173,12 @@ describe('OrderDetailPage - Print Functionality', () => {
     it('should call printReceipt with formatted receipt data', async () => {
       component.order.set(mockOrder);
       mockPrinter.isConnected = true;
-      mockPrinter.printReceipt.and.returnValue(Promise.resolve());
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
 
       await component.printOrder();
 
       expect(mockPrinter.printReceipt).toHaveBeenCalled();
-      const receiptData = mockPrinter.printReceipt.calls.mostRecent()
-        .args[0] as string;
+      const receiptData = mockPrinter.printReceipt.mock.lastCall![0] as string;
       expect(receiptData).toContain('*** REPRINT ***');
       expect(receiptData).toContain(shortOrderRef(mockOrder.orderId));
       expect(receiptData).toContain('Cheeseburger');
@@ -187,12 +187,12 @@ describe('OrderDetailPage - Print Functionality', () => {
     it('should show success toast on successful print', async () => {
       component.order.set(mockOrder);
       mockPrinter.isConnected = true;
-      mockPrinter.printReceipt.and.returnValue(Promise.resolve());
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
 
       await component.printOrder();
 
       expect(mockToastCtrl.create).toHaveBeenCalledWith(
-        jasmine.objectContaining({
+        expect.objectContaining({
           message: 'Receipt printed successfully',
           color: 'success',
         })
@@ -202,15 +202,15 @@ describe('OrderDetailPage - Print Functionality', () => {
     it('should show error toast on print failure', async () => {
       component.order.set(mockOrder);
       mockPrinter.isConnected = true;
-      mockPrinter.printReceipt.and.returnValue(
+      mockPrinter.printReceipt.mockReturnValue(
         Promise.reject(new Error('Print timeout'))
       );
 
       await component.printOrder();
 
       expect(mockToastCtrl.create).toHaveBeenCalledWith(
-        jasmine.objectContaining({
-          message: jasmine.stringContaining(
+        expect.objectContaining({
+          message: expect.stringContaining(
             'Failed to print receipt: Print timeout'
           ),
           color: 'danger',
@@ -221,7 +221,7 @@ describe('OrderDetailPage - Print Functionality', () => {
     it('should set isPrinting to false after print completes', async () => {
       component.order.set(mockOrder);
       mockPrinter.isConnected = true;
-      mockPrinter.printReceipt.and.returnValue(Promise.resolve());
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
 
       component.printOrder();
       await new Promise((resolve) => setTimeout(resolve, 100));

@@ -5,12 +5,13 @@ import { Pos } from '../../core/models/pos.model';
 import { AuthService } from '../../core/services/auth.service';
 import { PosService } from '../../core/services/pos.service';
 import { PosSelectionPage } from './pos-selection.page';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('PosSelectionPage', () => {
   let component: PosSelectionPage;
-  let router: { navigate: jasmine.Spy };
-  let authService: jasmine.SpyObj<AuthService>;
-  let posService: jasmine.SpyObj<PosService>;
+  let router: { navigate: jest.Mock };
+  let authService: SpyObj<AuthService>;
+  let posService: SpyObj<PosService>;
 
   const mainPos: Pos = {
     id: 'pos-1',
@@ -34,13 +35,13 @@ describe('PosSelectionPage', () => {
 
   beforeEach(() => {
     router = {
-      navigate: jasmine.createSpy('navigate').and.resolveTo(true),
+      navigate: jest.fn().mockResolvedValue(true),
     };
 
-    authService = jasmine.createSpyObj('AuthService', ['getCurrentUser']);
-    authService.getCurrentUser.and.returnValue({ id: 'user-1' } as any);
+    authService = createSpyObj('AuthService', ['getCurrentUser']);
+    authService.getCurrentUser.mockReturnValue({ id: 'user-1' } as any);
 
-    posService = jasmine.createSpyObj('PosService', [
+    posService = createSpyObj('PosService', [
       'fetchAvailablePos',
       'selectPos',
       'restoreSelectedPos',
@@ -49,10 +50,11 @@ describe('PosSelectionPage', () => {
       availablePos: () => [mainPos, secondPos],
       isLoading: () => false,
     });
-    posService.fetchAvailablePos.and.returnValue(of([]));
-    posService.selectPos.and.resolveTo();
-    posService.restoreSelectedPos.and.resolveTo();
-    posService.getSelectedPos.and.returnValue(null);
+    posService.fetchAvailablePos.mockReturnValue(of([]));
+    posService.selectPos.mockResolvedValue(undefined);
+    // async fn returns a native promise; mockResolvedValue yields a zone.js promise that settles a tick too late for these tests
+    posService.restoreSelectedPos.mockImplementation(async () => undefined);
+    posService.getSelectedPos.mockReturnValue(null);
 
     TestBed.configureTestingModule({
       providers: [
@@ -66,7 +68,7 @@ describe('PosSelectionPage', () => {
   });
 
   it('redirects to login with replaceUrl when there is no current user', () => {
-    authService.getCurrentUser.and.returnValue(null);
+    authService.getCurrentUser.mockReturnValue(null);
 
     component.ngOnInit();
 
@@ -81,7 +83,7 @@ describe('PosSelectionPage', () => {
     await component.onContinue();
 
     expect(posService.selectPos).toHaveBeenCalledWith(
-      jasmine.objectContaining({ id: 'pos-1' })
+      expect.objectContaining({ id: 'pos-1' })
     );
     expect(router.navigate).toHaveBeenCalledWith(['/products'], {
       replaceUrl: true,
@@ -95,7 +97,7 @@ describe('PosSelectionPage', () => {
   });
 
   it('preselects the saved PoS from storage when it is still available', async () => {
-    posService.getSelectedPos.and.returnValue(secondPos);
+    posService.getSelectedPos.mockReturnValue(secondPos);
 
     await component.ngOnInit();
 
@@ -103,7 +105,7 @@ describe('PosSelectionPage', () => {
   });
 
   it('defaults to the first available PoS when the saved PoS is no longer available', async () => {
-    posService.getSelectedPos.and.returnValue({ ...mainPos, id: 'pos-99' });
+    posService.getSelectedPos.mockReturnValue({ ...mainPos, id: 'pos-99' });
 
     await component.ngOnInit();
 

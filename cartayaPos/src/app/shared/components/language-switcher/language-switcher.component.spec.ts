@@ -5,16 +5,17 @@ import { SUPPORTED_LANGUAGES } from '../../../core/models/language.model';
 import { LanguageState } from '../../../core/services/language-state.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { LanguageSwitcherComponent } from './language-switcher.component';
+import { createSpyObj, SpyObj } from '../../../../testing/spy-obj';
 
 describe('LanguageSwitcherComponent', () => {
   let component: LanguageSwitcherComponent;
   let fixture: ComponentFixture<LanguageSwitcherComponent>;
-  let languageService: jasmine.SpyObj<LanguageService>;
+  let languageService: SpyObj<LanguageService>;
   let languageState: LanguageState;
 
   beforeEach(async () => {
-    const languageServiceSpy = jasmine.createSpyObj('LanguageService', ['setLanguage']);
-    languageServiceSpy.setLanguage.and.returnValue(Promise.resolve());
+    const languageServiceSpy = createSpyObj('LanguageService', ['setLanguage']);
+    languageServiceSpy.setLanguage.mockReturnValue(Promise.resolve());
 
     await TestBed.configureTestingModule({
       imports: [LanguageSwitcherComponent, TranslateModule.forRoot(), IonicModule.forRoot()],
@@ -23,7 +24,7 @@ describe('LanguageSwitcherComponent', () => {
 
     fixture = TestBed.createComponent(LanguageSwitcherComponent);
     component = fixture.componentInstance;
-    languageService = TestBed.inject(LanguageService) as jasmine.SpyObj<LanguageService>;
+    languageService = TestBed.inject(LanguageService) as SpyObj<LanguageService>;
     languageState = TestBed.inject(LanguageState);
     fixture.detectChanges();
   });
