@@ -1,12 +1,19 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, Signal, computed, inject, signal } from '@angular/core';
 import type { DBSchema, IDBPDatabase } from 'idb';
 import { openDB } from 'idb';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import type { SelectedModifier } from '../../models/order.model';
+import type { Modifier } from '../models/modifier.model';
+import type { Product } from '../models/product.model';
 import { parseApiError } from '../utils/api-error';
+import { isOffendingLine } from '../utils/offending-lines';
 import { LoggerService } from './logger.service';
+import { ModifierService } from './modifier.service';
 import { NetworkService } from './network.service';
+import { OrderService } from './order.service';
+import { ProductService } from './product.service';
 
 /**
  * IndexedDB Schema Interface
@@ -46,6 +53,33 @@ export interface OrderPayload {
 }
 
 /**
+ * Why the API rejected a queued order (non-retryable client error)
+ */
+export interface QueueRejection {
+  /** HTTP status of the rejection; null for orders migrated from out-of-sync */
+  httpStatus: number | null;
+  code: string;
+  params: Record<string, unknown>;
+  rejectedAt: string;
+}
+
+/** Outcome of moving a rejected order back to the cart */
+export type MoveToCartResult = 'moved' | 'cart-not-empty' | 'nothing-to-move' | 'catalog-unavailable';
+
+/**
+ * Error codes that mean the order itself is invalid: legacy out-of-sync orders
+ * carrying one of them were client-error rejections and are migrated to 'rejected'.
+ */
+const REJECTION_ERROR_CODES: readonly string[] = [
+  'MODIFIER_INACTIVE', 'MODIFIER_NOT_ATTACHED', 'MODIFIER_NOT_FOUND',
+  'PRODUCT_NOT_FOUND', 'PRODUCT_INACTIVE', 'POS_NOT_FOUND',
+  'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'VALIDATION_ERROR',
+];
+
+/** 4xx statuses that are transient: they keep retrying like network/5xx errors. */
+const RETRYABLE_CLIENT_STATUSES: readonly number[] = [408, 429];
+
+/**
  * Queue entry for a single order
  * Persisted in IndexedDB
  */
@@ -57,13 +91,15 @@ export interface QueuedOrder {
   payload: OrderPayload;
   retryCount: number;
   maxRetries: number;
-  status: 'pending' | 'syncing' | 'synced' | 'out-of-sync';
+  status: 'pending' | 'syncing' | 'synced' | 'out-of-sync' | 'rejected';
   createdAt: string;
   lastAttemptAt: string | null;
   error: string | null;
   /** API error code (or SERVER_UNREACHABLE) of the last failed sync; translated at display time */
   errorCode?: string | null;
   errorParams?: Record<string, unknown> | null;
+  /** Set when the API rejected the order with a client error: it is never retried automatically */
+  rejection?: QueueRejection;
   metadata?: {
     orderNumber?: string;
     total?: number;
@@ -107,6 +143,9 @@ export interface RetryResult {
 export class OrderQueueService {
   private httpClient = inject(HttpClient);
   private networkService = inject(NetworkService);
+  // Resolved lazily: the offline interceptor injects this service, and the catalog
+  // services depend on HttpClient (and so on the interceptors).
+  private injector = inject(Injector);
   private readonly log = inject(LoggerService).scope('order-queue');
 
   private readonly API_URL = `${environment.apiUrl}/api`;
@@ -179,12 +218,46 @@ export class OrderQueueService {
     if (!this.db) return;
 
     try {
-      const orders = await this.db.getAll(this.STORE_NAME);
+      const stored = await this.db.getAll(this.STORE_NAME);
+      const orders = await this.migrateLegacyRejections(stored);
       this._queuedOrders.set(orders);
       this.log.trace('Queue loaded', { count: orders.length });
     } catch (error) {
       this.log.error('Failed to load queue from IndexedDB', error);
     }
+  }
+
+  /**
+   * Turns out-of-sync orders whose last error was an order-invalid API code
+   * into 'rejected' (the HTTP status of legacy entries was not stored) and persists them.
+   */
+  private async migrateLegacyRejections(orders: QueuedOrder[]): Promise<QueuedOrder[]> {
+    if (!this.db) return orders;
+
+    const migrated: QueuedOrder[] = [];
+    for (const order of orders) {
+      if (
+        order.status === 'out-of-sync' &&
+        order.errorCode &&
+        REJECTION_ERROR_CODES.includes(order.errorCode)
+      ) {
+        const rejected: QueuedOrder = {
+          ...order,
+          status: 'rejected',
+          rejection: {
+            httpStatus: null,
+            code: order.errorCode,
+            params: order.errorParams ?? {},
+            rejectedAt: order.lastAttemptAt ?? new Date().toISOString(),
+          },
+        };
+        await this.db.put(this.STORE_NAME, rejected);
+        migrated.push(rejected);
+      } else {
+        migrated.push(order);
+      }
+    }
+    return migrated;
   }
 
   /**
@@ -249,6 +322,7 @@ export class OrderQueueService {
       return { total: 0, successful: 0, failed: 0, errors: [] };
     }
 
+    // Rejected orders are never re-sent: the API already refused them
     const pendingOrders = this._queuedOrders().filter(
       (o) => o.status === 'pending' || o.status === 'syncing' || o.status === 'out-of-sync'
     );
@@ -342,6 +416,19 @@ export class OrderQueueService {
         return false;
       }
 
+      // Any other 4xx means the API refused the order itself: retrying cannot help
+      if (httpStatus >= 400 && httpStatus < 500 && !RETRYABLE_CLIENT_STATUSES.includes(httpStatus)) {
+        const now = new Date().toISOString();
+        await this.updateOrder(queueId, {
+          status: 'rejected',
+          lastAttemptAt: now,
+          ...errorFields,
+          rejection: { httpStatus, code: parsed.code, params: parsed.params, rejectedAt: now },
+        });
+        this.log.warn('Order rejected by the API', { queueId, httpStatus, code: parsed.code });
+        return false;
+      }
+
       if (newRetryCount >= order.maxRetries) {
         // Max retries reached - mark as out-of-sync
         await this.updateOrder(queueId, {
@@ -413,6 +500,114 @@ export class OrderQueueService {
     }
 
     return this.processQueue();
+  }
+
+  /**
+   * Moves a rejected order back to the cart so the cashier can fix and resubmit it.
+   * Lines the rejection points at, and lines whose product or modifier is no longer
+   * in the current catalog, are dropped. The queue entry is removed on success.
+   * Nothing changes unless the result is 'moved'.
+   */
+  async moveRejectedOrderToCart(queueId: string): Promise<MoveToCartResult> {
+    const order = this.getQueueEntry(queueId);
+    if (!order) {
+      throw new Error(`Queue entry not found: ${queueId}`);
+    }
+    if (order.status !== 'rejected' || !order.rejection) {
+      throw new Error(`Queue entry is not rejected: ${queueId}`);
+    }
+
+    const orderService = this.injector.get(OrderService);
+    // On a cold start the persisted cart may not be loaded yet
+    await orderService.ready();
+    if (orderService.hasItems()) {
+      return 'cart-not-empty';
+    }
+
+    const { code, params } = order.rejection;
+    const lines = order.payload.items.filter((item) => !isOffendingLine(code, params, item));
+
+    const rebuilt = await this.rebuildLines(order, lines);
+    if (!rebuilt) {
+      return 'catalog-unavailable';
+    }
+    if (rebuilt.length === 0) {
+      return 'nothing-to-move';
+    }
+
+    // The cart may have been filled while the catalog was loading
+    if (orderService.hasItems()) {
+      return 'cart-not-empty';
+    }
+
+    for (const line of rebuilt) {
+      orderService.addConfiguredProduct(line.product, line.modifiers, line.quantity);
+    }
+    await this.remove(queueId);
+    return 'moved';
+  }
+
+  /**
+   * Resolves payload lines against the current catalog (names and prices).
+   * Returns null when the catalog could not be loaded; lines are only dropped
+   * when it loaded and the product or a modifier is genuinely absent.
+   */
+  private async rebuildLines(
+    order: QueuedOrder,
+    lines: OrderItem[]
+  ): Promise<Array<{ product: Product; modifiers: SelectedModifier[]; quantity: number }> | null> {
+    if (lines.length === 0) return [];
+
+    const productService = this.injector.get(ProductService);
+    const modifierService = this.injector.get(ModifierService);
+
+    try {
+      const products = await firstValueFrom(productService.fetchProductsWithPrices(order.tenantId));
+      if (products.length === 0) {
+        // fetchProducts swallows errors into an empty list: cannot tell "no catalog" from "failed"
+        return null;
+      }
+
+      const modifiersByProduct = new Map<string, Modifier[]>();
+      const rebuilt: Array<{ product: Product; modifiers: SelectedModifier[]; quantity: number }> = [];
+
+      for (const line of lines) {
+        const product = products.find((p) => p.id === line.productId);
+        if (!product) continue;
+
+        let selected: SelectedModifier[] = [];
+        if (line.modifiers.length > 0) {
+          if (!modifiersByProduct.has(line.productId)) {
+            modifiersByProduct.set(
+              line.productId,
+              await firstValueFrom(
+                modifierService.fetchProductModifiersOrThrow(order.tenantId, line.productId, order.posId)
+              )
+            );
+          }
+          const catalog = modifiersByProduct.get(line.productId) ?? [];
+          const resolved = line.modifiers.map((m) => {
+            const modifier = catalog.find((c) => c.id === m.modifierId);
+            return modifier
+              ? {
+                  modifierId: modifier.id,
+                  name: modifier.name,
+                  priceDelta: modifier.priceDelta,
+                  quantity: m.quantity,
+                  includedQuantity: modifier.includedQuantity ?? 0,
+                }
+              : null;
+          });
+          if (resolved.some((m) => m === null)) continue;
+          selected = resolved as SelectedModifier[];
+        }
+        rebuilt.push({ product, modifiers: selected, quantity: line.quantity });
+      }
+      return rebuilt;
+    } catch (error) {
+      this.log.error('Failed to load the catalog to rebuild a rejected order', error, { queueId: order.id });
+      return null;
+    }
   }
 
   /**

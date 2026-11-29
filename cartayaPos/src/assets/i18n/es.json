@@ -185,10 +185,20 @@
     "ORDER_SYNCED": "¡Pedido sincronizado!",
     "ORDER_REMOVED": "Pedido eliminado de la cola",
     "REMOVE_FAILED": "No se pudo eliminar el pedido",
+    "DISCARD": "Descartar",
+    "MOVE_TO_CART": "Mover al carrito",
+    "AFFECTED_ITEMS": "Artículos afectados",
+    "CART_NOT_EMPTY": "Termina o vacía primero el carrito actual",
+    "NOTHING_TO_MOVE": "Todas las líneas fueron rechazadas. Descarta el pedido",
+    "CATALOG_UNAVAILABLE": "No se pudieron cargar los productos actuales. Inténtalo de nuevo cuando tengas conexión.",
+    "DISCARD_CONFIRM_TITLE": "¿Descartar pedido?",
+    "DISCARD_CONFIRM_MESSAGE": "Este pedido fue rechazado y se eliminará definitivamente.",
+    "DISCARD_CONFIRM_BUTTON": "Descartar",
     "STATUS": {
       "PENDING": "pendiente",
       "SYNCING": "sincronizando",
       "OUT_OF_SYNC": "fuera de sincronía",
+      "REJECTED": "rechazado",
       "SYNCED": "sincronizado"
     }
   },

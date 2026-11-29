@@ -118,6 +118,18 @@ export class OrderService {
   });
 
   private isInitialized = false;
+  private markReady!: () => void;
+  private readonly readyPromise = new Promise<void>((resolve) => {
+    this.markReady = resolve;
+  });
+
+  /**
+   * Resolves once the persisted cart has been loaded (or loading failed / found nothing),
+   * so callers can trust hasItems() right after a cold start.
+   */
+  ready(): Promise<void> {
+    return this.readyPromise;
+  }
 
   constructor() {
     // Defer storage loading to allow StorageService to initialize first
@@ -134,8 +146,9 @@ export class OrderService {
    * Adds a configured product with selected modifiers to the current order
    * @param product The base product being ordered
    * @param modifiers Array of selected modifiers with quantities
+   * @param quantity Units of the line to add (defaults to 1)
    */
-  addConfiguredProduct(product: Product, modifiers: SelectedModifier[]): void {
+  addConfiguredProduct(product: Product, modifiers: SelectedModifier[], quantity = 1): void {
     // Validate product
     if (!product.id || !product.name || product.defaultPrice?.amount === undefined) {
       this.log.error('Invalid product: missing required fields', undefined, {
@@ -154,18 +167,19 @@ export class OrderService {
       (item) => lineKey(item.productId, item.modifiers) === key
     );
     if (existing?.id) {
-      this.setItemQuantity(existing.id, existing.quantity + 1);
+      this.setItemQuantity(existing.id, existing.quantity + quantity);
       return;
     }
 
-    const subtotal = this.calculateSubtotal(basePrice, modifiers);
+    const lineQuantity = Math.min(MAX_LINE_QUANTITY, Math.max(1, Math.floor(quantity)));
+    const subtotal = this.calculateSubtotal(basePrice, modifiers) * lineQuantity;
 
     const orderItem: OrderItem = {
       id: generateUUID(),
       productId: product.id,
       productName: product.name,
       basePrice,
-      quantity: 1,
+      quantity: lineQuantity,
       modifiers,
       subtotal,
     };
@@ -404,7 +418,8 @@ export class OrderService {
       .catch((error) => {
         this.log.error('Failed to load order from storage', error);
         // Graceful degradation - initialize with empty order
-      });
+      })
+      .finally(() => this.markReady());
   }
 
   /**

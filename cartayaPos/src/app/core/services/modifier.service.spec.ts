@@ -908,4 +908,51 @@ describe('ModifierService', () => {
       req.flush(complexResponse);
     });
   });
+
+  // ===== fetchProductModifiersOrThrow() Tests =====
+
+  describe('fetchProductModifiersOrThrow()', () => {
+    const urlMatch = (r: { url: string }) => r.url.includes(`/tenants/${tenantId}/products/${productId}/modifiers`);
+
+    it('still returns [] on error for fetchProductModifiers (graceful degradation)', (done) => {
+      jest.spyOn(console, 'error').mockImplementation();
+      service.fetchProductModifiers(tenantId, productId, posId).subscribe((modifiers) => {
+        expect(modifiers).toEqual([]);
+        done();
+      });
+
+      httpMock.expectOne(urlMatch).flush('Server error', { status: 500, statusText: 'Internal Server Error' });
+    });
+
+    [0, 500].forEach((status) => {
+      it(`propagates the error (status ${status}) instead of returning []`, (done) => {
+        jest.spyOn(console, 'error').mockImplementation();
+        service.fetchProductModifiersOrThrow(tenantId, productId, posId).subscribe({
+          next: () => done(new Error('expected an error')),
+          error: (err) => {
+            expect(err.status).toBe(status);
+            expect(service.isLoading()).toBe(false);
+            done();
+          },
+        });
+
+        const req = httpMock.expectOne(urlMatch);
+        if (status === 0) {
+          req.error(new ProgressEvent('error'));
+        } else {
+          req.flush('Server error', { status, statusText: 'error' });
+        }
+      });
+    });
+
+    it('returns the active modifiers on success, like fetchProductModifiers', (done) => {
+      storageService.set.mockReturnValue(Promise.resolve());
+      service.fetchProductModifiersOrThrow(tenantId, productId, posId).subscribe((modifiers) => {
+        expect(plain(modifiers)).toEqual(plain(mockModifiers.filter((m) => m.active)));
+        done();
+      });
+
+      httpMock.expectOne(urlMatch).flush(mockApiResponse);
+    });
+  });
 });
