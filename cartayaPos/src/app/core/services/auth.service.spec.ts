@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom, of, throwError } from 'rxjs';
 
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
 import { AuthService } from './auth.service';
@@ -17,11 +18,11 @@ const API = `${environment.apiUrl}/api`;
 describe('AuthService', () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
-  let storageService: jasmine.SpyObj<StorageService>;
-  let tenantService: jasmine.SpyObj<TenantService>;
-  let productService: jasmine.SpyObj<ProductService>;
-  let imageCacheService: jasmine.SpyObj<ImageCacheService>;
-  let router: jasmine.SpyObj<Router>;
+  let storageService: SpyObj<StorageService>;
+  let tenantService: SpyObj<TenantService>;
+  let productService: SpyObj<ProductService>;
+  let imageCacheService: SpyObj<ImageCacheService>;
+  let router: SpyObj<Router>;
 
   const mockUser: User = {
     id: 'user-123',
@@ -35,21 +36,21 @@ describe('AuthService', () => {
   const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
   beforeEach(() => {
-    storageService = jasmine.createSpyObj('StorageService', ['set', 'get', 'remove', 'clear']);
-    storageService.set.and.returnValue(Promise.resolve());
-    storageService.get.and.returnValue(Promise.resolve(null));
-    storageService.remove.and.returnValue(Promise.resolve());
-    storageService.clear.and.returnValue(Promise.resolve());
+    storageService = createSpyObj('StorageService', ['set', 'get', 'remove', 'clear']);
+    storageService.set.mockReturnValue(Promise.resolve());
+    storageService.get.mockReturnValue(Promise.resolve(null));
+    storageService.remove.mockReturnValue(Promise.resolve());
+    storageService.clear.mockReturnValue(Promise.resolve());
 
-    tenantService = jasmine.createSpyObj('TenantService', ['fetchUserTenants', 'clearSelection']);
-    tenantService.fetchUserTenants.and.returnValue(of([{ id: 'tenant-1' }]) as never);
-    tenantService.clearSelection.and.returnValue(Promise.resolve());
+    tenantService = createSpyObj('TenantService', ['fetchUserTenants', 'clearSelection']);
+    tenantService.fetchUserTenants.mockReturnValue(of([{ id: 'tenant-1' }]) as never);
+    tenantService.clearSelection.mockReturnValue(Promise.resolve());
 
-    productService = jasmine.createSpyObj('ProductService', ['clearCache']);
-    productService.clearCache.and.returnValue(Promise.resolve());
-    imageCacheService = jasmine.createSpyObj('ImageCacheService', ['clearCache']);
-    imageCacheService.clearCache.and.returnValue(Promise.resolve());
-    router = jasmine.createSpyObj('Router', ['navigate']);
+    productService = createSpyObj('ProductService', ['clearCache']);
+    productService.clearCache.mockReturnValue(Promise.resolve());
+    imageCacheService = createSpyObj('ImageCacheService', ['clearCache']);
+    imageCacheService.clearCache.mockReturnValue(Promise.resolve());
+    router = createSpyObj('Router', ['navigate']);
 
     TestBed.configureTestingModule({
       providers: [
@@ -105,26 +106,26 @@ describe('AuthService', () => {
     });
 
     it('should still sign in when loading the tenants fails', async () => {
-      spyOn(console, 'error');
-      tenantService.fetchUserTenants.and.returnValue(throwError(() => new Error('tenants down')));
+      jest.spyOn(console, 'error').mockImplementation();
+      tenantService.fetchUserTenants.mockReturnValue(throwError(() => new Error('tenants down')));
 
       const result = firstValueFrom(service.login(credentials.email, credentials.password));
       httpMock.expectOne(`${API}/auth/sign-in/email`).flush({ user: mockUser, token: 'token-1' });
 
       expect(await result).toEqual(mockUser);
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
     });
 
     it('should be loading until the sign-in finishes', async () => {
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
 
       const result = firstValueFrom(service.login(credentials.email, credentials.password));
-      expect(service.isLoading()).toBeTrue();
+      expect(service.isLoading()).toBe(true);
 
       httpMock.expectOne(`${API}/auth/sign-in/email`).flush({ user: mockUser, token: 'token-1' });
       await result;
 
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
     });
 
     it('should propagate the API error and stop loading on a failed sign-in', async () => {
@@ -137,7 +138,7 @@ describe('AuthService', () => {
       const error = await result;
       expect(error.status).toBe(401);
       expect(error.error.code).toBe('INVALID_CREDENTIALS');
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
       expect(service.currentUser()).toBeNull();
     });
 
@@ -147,7 +148,7 @@ describe('AuthService', () => {
       httpMock.expectOne(`${API}/auth/sign-in/email`).flush({ user: mockUser });
 
       expect((await result).message).toBe('No authentication token received');
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
     });
   });
 
@@ -157,12 +158,12 @@ describe('AuthService', () => {
 
       expect(user).toBeNull();
       httpMock.expectNone(`${API}/auth/get-session`);
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
     });
 
     describe('with a stored token', () => {
       beforeEach(() => {
-        storageService.get.and.callFake(((key: string) =>
+        storageService.get.mockImplementation(((key: string) =>
           Promise.resolve(key === 'access_token' || key === 'refresh_token' ? 'stored-token' : null)) as never);
       });
 
@@ -185,7 +186,7 @@ describe('AuthService', () => {
 
         expect(await result).toBeNull();
         expect(service.currentUser()).toBeNull();
-        expect(service.isLoading()).toBeFalse();
+        expect(service.isLoading()).toBe(false);
       });
 
       it('should handle network errors gracefully', async () => {
@@ -196,7 +197,7 @@ describe('AuthService', () => {
 
         expect(await result).toBeNull();
         expect(service.currentUser()).toBeNull();
-        expect(service.isLoading()).toBeFalse();
+        expect(service.isLoading()).toBe(false);
       });
     });
   });
@@ -217,7 +218,7 @@ describe('AuthService', () => {
       expect(storageService.clear).toHaveBeenCalled();
       expect(service.currentUser()).toBeNull();
       expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
-      expect(service.isLoading()).toBeFalse();
+      expect(service.isLoading()).toBe(false);
     });
 
     it('should clear the session even if the logout request fails', async () => {
@@ -251,14 +252,14 @@ describe('AuthService', () => {
     it('should be authenticated when a user is logged in', () => {
       service.currentUser.set(mockUser);
 
-      expect(service.isAuthenticated()).toBeTrue();
-      expect(service.getIsAuthenticated()).toBeTrue();
+      expect(service.isAuthenticated()).toBe(true);
+      expect(service.getIsAuthenticated()).toBe(true);
       expect(service.getCurrentUser()).toEqual(mockUser);
     });
 
     it('should not be authenticated when no user is logged in', () => {
-      expect(service.isAuthenticated()).toBeFalse();
-      expect(service.getIsAuthenticated()).toBeFalse();
+      expect(service.isAuthenticated()).toBe(false);
+      expect(service.getIsAuthenticated()).toBe(false);
       expect(service.getCurrentUser()).toBeNull();
     });
   });

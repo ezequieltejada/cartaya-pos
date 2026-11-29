@@ -2,21 +2,22 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { ErrorReportingService } from './error-reporting.service';
 import { LoggerService } from './logger.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('LoggerService', () => {
-  let reporting: jasmine.SpyObj<ErrorReportingService>;
+  let reporting: SpyObj<ErrorReportingService>;
   let logger: LoggerService;
   const originalProduction = environment.production;
 
   beforeEach(() => {
-    reporting = jasmine.createSpyObj('ErrorReportingService', ['captureLog']);
+    reporting = createSpyObj('ErrorReportingService', ['captureLog']);
     TestBed.configureTestingModule({
       providers: [{ provide: ErrorReportingService, useValue: reporting }],
     });
     logger = TestBed.inject(LoggerService);
-    spyOn(console, 'debug');
-    spyOn(console, 'warn');
-    spyOn(console, 'error');
+    jest.spyOn(console, 'debug').mockImplementation();
+    jest.spyOn(console, 'warn').mockImplementation();
+    jest.spyOn(console, 'error').mockImplementation();
   });
 
   afterEach(() => {

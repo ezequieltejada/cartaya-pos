@@ -10,6 +10,7 @@ import {
     IonImg,
 } from '@ionic/angular/standalone';
 import { Product } from '../../../../core/models/product.model';
+import { createSpyObj } from '../../../../../testing/spy-obj';
 import { ImageCacheService } from '../../../../core/services/image-cache.service';
 import { ModifierService } from '../../../../core/services/modifier.service';
 import { MoneyService } from '../../../../core/services/money.service';
@@ -55,8 +56,8 @@ describe('ProductCardComponent', () => {
         // Without a tenant/PoS the card skips loading modifiers and images
         { provide: TenantService, useValue: { getCurrentTenantId: () => null } },
         { provide: PosService, useValue: { getSelectedPos: () => null } },
-        { provide: ModifierService, useValue: jasmine.createSpyObj('ModifierService', ['fetchProductModifiers']) },
-        { provide: ImageCacheService, useValue: jasmine.createSpyObj('ImageCacheService', ['getImageUrl']) },
+        { provide: ModifierService, useValue: createSpyObj('ModifierService', ['fetchProductModifiers']) },
+        { provide: ImageCacheService, useValue: createSpyObj('ImageCacheService', ['getImageUrl']) },
       ],
     }).compileComponents();
 

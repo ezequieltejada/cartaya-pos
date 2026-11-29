@@ -120,7 +120,7 @@ describe('OrderHistoryService', () => {
       const posId = 'pos-456';
 
       service.getOrderHistory(tenantId, posId, 24).subscribe(
-        () => fail('should have failed with 401 error'),
+        () => done(new Error('should have failed with 401 error')),
         (error) => {
           expect(error.message).toBe('API_ERRORS.SESSION_EXPIRED');
           done();
@@ -143,7 +143,7 @@ describe('OrderHistoryService', () => {
       const posId = 'pos-456';
 
       service.getOrderHistory(tenantId, posId, 24).subscribe(
-        () => fail('should have failed with 403 error'),
+        () => done(new Error('should have failed with 403 error')),
         (error) => {
           expect(error.message).toBe('API_ERRORS.MISSING_PERMISSIONS');
           done();
@@ -169,7 +169,7 @@ describe('OrderHistoryService', () => {
       const posId = 'pos-456';
 
       service.getOrderHistory(tenantId, posId, 24).subscribe(
-        () => fail('should have failed with 404 error'),
+        () => done(new Error('should have failed with 404 error')),
         (error) => {
           expect(error.message).toBe('API_ERRORS.POS_NOT_FOUND');
           done();
@@ -192,7 +192,7 @@ describe('OrderHistoryService', () => {
       const posId = 'pos-456';
 
       service.getOrderHistory(tenantId, posId, 24).subscribe(
-        () => fail('should have failed with 500 error'),
+        () => done(new Error('should have failed with 500 error')),
         (error) => {
           expect(error.message).toBe('API_ERRORS.INTERNAL_ERROR');
           done();
@@ -244,7 +244,7 @@ describe('OrderHistoryService', () => {
 
     it('should reject missing tenantId', (done) => {
       service.getOrderHistory('', 'pos-456', 24).subscribe(
-        () => fail('should have failed'),
+        () => done(new Error('should have failed')),
         (error) => {
           expect(error.message).toContain('tenantId and posId are required');
           done();
@@ -254,7 +254,7 @@ describe('OrderHistoryService', () => {
 
     it('should reject missing posId', (done) => {
       service.getOrderHistory('tenant-123', '', 24).subscribe(
-        () => fail('should have failed'),
+        () => done(new Error('should have failed')),
         (error) => {
           expect(error.message).toContain('tenantId and posId are required');
           done();
@@ -264,7 +264,7 @@ describe('OrderHistoryService', () => {
 
     it('should reject negative hours', (done) => {
       service.getOrderHistory('tenant-123', 'pos-456', -24).subscribe(
-        () => fail('should have failed'),
+        () => done(new Error('should have failed')),
         (error) => {
           expect(error.message).toContain('must be a positive number');
           done();
@@ -319,7 +319,7 @@ describe('OrderHistoryService', () => {
           '2024-11-13T23:59:59Z'
         )
         .subscribe(
-          () => fail('should have failed'),
+          () => done(new Error('should have failed')),
           (error) => {
             expect(error.message).toContain('dateFrom and dateTo are required');
             done();
@@ -336,7 +336,7 @@ describe('OrderHistoryService', () => {
           '2024-11-13T23:59:59Z'
         )
         .subscribe(
-          () => fail('should have failed'),
+          () => done(new Error('should have failed')),
           (error) => {
             expect(error.message).toContain('Invalid date format');
             done();
@@ -393,7 +393,7 @@ describe('OrderHistoryService', () => {
           24
         )
         .subscribe(
-          () => fail('should have failed'),
+          () => done(new Error('should have failed')),
           (error) => {
             expect(error.message).toContain("'received' or 'completed'");
             done();

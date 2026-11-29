@@ -1,13 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Storage } from '@ionic/storage-angular';
+import { createSpyObj } from '../../../testing/spy-obj';
 import { StorageService } from './storage.service';
 
 describe('StorageService', () => {
   let service: StorageService;
-  let storageMock: Record<'create' | 'set' | 'get' | 'remove' | 'clear', jasmine.Spy>;
+  let storageMock: Record<'create' | 'set' | 'get' | 'remove' | 'clear', jest.Mock>;
 
   beforeEach(() => {
-    const storage = jasmine.createSpyObj('Storage', [
+    const storage = createSpyObj<Storage>('Storage', [
       'create',
       'set',
       'get',
@@ -29,7 +30,7 @@ describe('StorageService', () => {
 
   describe('init', () => {
     it('should call storage.create', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
+      storageMock.create.mockReturnValue(Promise.resolve());
 
       await service.init();
 
@@ -37,7 +38,7 @@ describe('StorageService', () => {
     });
 
     it('should not call create twice', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
+      storageMock.create.mockReturnValue(Promise.resolve());
 
       await service.init();
       await service.init();
@@ -48,8 +49,8 @@ describe('StorageService', () => {
 
   describe('set', () => {
     it('should store value as JSON', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
-      storageMock.set.and.returnValue(Promise.resolve());
+      storageMock.create.mockReturnValue(Promise.resolve());
+      storageMock.set.mockReturnValue(Promise.resolve());
 
       await service.init();
       await service.set('test-key', { data: 'test-value' });
@@ -61,20 +62,15 @@ describe('StorageService', () => {
     });
 
     it('should throw error if not initialized', async () => {
-      try {
-        await service.set('test-key', { data: 'test' });
-        fail('should have thrown');
-      } catch (error) {
-        expect((error as Error).message).toContain('not initialized');
-      }
+      await expect(service.set('test-key', { data: 'test' })).rejects.toThrow('not initialized');
     });
   });
 
   describe('get', () => {
     it('should return parsed value from storage', async () => {
       const testData = { data: 'test-value' };
-      storageMock.create.and.returnValue(Promise.resolve());
-      storageMock.get.and.returnValue(Promise.resolve(JSON.stringify(testData)));
+      storageMock.create.mockReturnValue(Promise.resolve());
+      storageMock.get.mockReturnValue(Promise.resolve(JSON.stringify(testData)));
 
       await service.init();
       const result = await service.get('test-key');
@@ -83,8 +79,8 @@ describe('StorageService', () => {
     });
 
     it('should return null if key not found', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
-      storageMock.get.and.returnValue(Promise.resolve(null));
+      storageMock.create.mockReturnValue(Promise.resolve());
+      storageMock.get.mockReturnValue(Promise.resolve(null));
 
       await service.init();
       const result = await service.get('nonexistent-key');
@@ -93,8 +89,8 @@ describe('StorageService', () => {
     });
 
     it('should handle malformed JSON gracefully', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
-      storageMock.get.and.returnValue(Promise.resolve('invalid json'));
+      storageMock.create.mockReturnValue(Promise.resolve());
+      storageMock.get.mockReturnValue(Promise.resolve('invalid json'));
 
       await service.init();
       const result = await service.get('test-key');
@@ -103,19 +99,14 @@ describe('StorageService', () => {
     });
 
     it('should throw error if not initialized', async () => {
-      try {
-        await service.get('test-key');
-        fail('should have thrown');
-      } catch (error) {
-        expect((error as Error).message).toContain('not initialized');
-      }
+      await expect(service.get('test-key')).rejects.toThrow('not initialized');
     });
   });
 
   describe('remove', () => {
     it('should remove item from storage', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
-      storageMock.remove.and.returnValue(Promise.resolve());
+      storageMock.create.mockReturnValue(Promise.resolve());
+      storageMock.remove.mockReturnValue(Promise.resolve());
 
       await service.init();
       await service.remove('test-key');
@@ -124,19 +115,14 @@ describe('StorageService', () => {
     });
 
     it('should throw error if not initialized', async () => {
-      try {
-        await service.remove('test-key');
-        fail('should have thrown');
-      } catch (error) {
-        expect((error as Error).message).toContain('not initialized');
-      }
+      await expect(service.remove('test-key')).rejects.toThrow('not initialized');
     });
   });
 
   describe('clear', () => {
     it('should clear all storage', async () => {
-      storageMock.create.and.returnValue(Promise.resolve());
-      storageMock.clear.and.returnValue(Promise.resolve());
+      storageMock.create.mockReturnValue(Promise.resolve());
+      storageMock.clear.mockReturnValue(Promise.resolve());
 
       await service.init();
       await service.clear();
@@ -145,12 +131,7 @@ describe('StorageService', () => {
     });
 
     it('should throw error if not initialized', async () => {
-      try {
-        await service.clear();
-        fail('should have thrown');
-      } catch (error) {
-        expect((error as Error).message).toContain('not initialized');
-      }
+      await expect(service.clear()).rejects.toThrow('not initialized');
     });
   });
 });

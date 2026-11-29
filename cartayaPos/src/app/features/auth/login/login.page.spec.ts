@@ -6,21 +6,22 @@ import { TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { LoginPage } from './login.page';
+import { createSpyObj, SpyObj } from '../../../../testing/spy-obj';
 
 describe('LoginPage', () => {
   let component: LoginPage;
-  let router: { navigate: jasmine.Spy };
-  let authService: jasmine.SpyObj<AuthService>;
+  let router: { navigate: jest.Mock };
+  let authService: SpyObj<AuthService>;
 
   beforeEach(() => {
     router = {
-      navigate: jasmine.createSpy('navigate').and.resolveTo(true),
+      navigate: jest.fn().mockResolvedValue(true),
     };
 
-    authService = jasmine.createSpyObj('AuthService', ['login'], {
+    authService = createSpyObj('AuthService', ['login'], {
       isLoading: () => false,
     });
-    authService.login.and.returnValue(of({ id: 'user-1' } as any));
+    authService.login.mockReturnValue(of({ id: 'user-1' } as any));
 
     TestBed.configureTestingModule({
       providers: [
@@ -28,11 +29,11 @@ describe('LoginPage', () => {
         { provide: AuthService, useValue: authService },
         {
           provide: ToastController,
-          useValue: jasmine.createSpyObj('ToastController', ['create']),
+          useValue: createSpyObj('ToastController', ['create']),
         },
         {
           provide: TranslateService,
-          useValue: jasmine.createSpyObj('TranslateService', ['instant']),
+          useValue: createSpyObj('TranslateService', ['instant']),
         },
       ],
     });
@@ -77,7 +78,7 @@ describe('LoginPage', () => {
     });
 
     it('shows the error inline and keeps the form on a wrong password', async () => {
-      authService.login.and.returnValue(
+      authService.login.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 401, error: { code: 'INVALID_CREDENTIALS' } }))
       );
       component.loginForm.setValue({ email: 'a@b.com', password: 'wrongpass1' });

@@ -14,28 +14,29 @@ import { SettingsService } from '../../core/services/settings.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { Printer } from '../../services/printer';
 import { OrderSummaryComponent } from './order-summary.component';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('OrderSummaryComponent', () => {
   let component: OrderSummaryComponent;
   let fixture: ComponentFixture<OrderSummaryComponent>;
-  let mockOrderService: jasmine.SpyObj<OrderService>;
+  let mockOrderService: SpyObj<OrderService>;
   let orderItemsSig: WritableSignal<OrderItem[]>;
   let orderTotalSig: WritableSignal<number>;
   let itemCountSig: WritableSignal<number>;
   let hasItemsSig: WritableSignal<boolean>;
-  let mockPosService: jasmine.SpyObj<PosService>;
-  let mockTenantService: jasmine.SpyObj<TenantService>;
-  let mockProductService: jasmine.SpyObj<ProductService>;
-  let mockSettingsService: jasmine.SpyObj<SettingsService>;
-  let mockPrinter: jasmine.SpyObj<Printer>;
-  let mockRouter: jasmine.SpyObj<Router>;
-  let mockToastController: jasmine.SpyObj<ToastController>;
-  let mockAlertController: jasmine.SpyObj<AlertController>;
-  let mockAlert: jasmine.SpyObj<HTMLIonAlertElement>;
+  let mockPosService: SpyObj<PosService>;
+  let mockTenantService: SpyObj<TenantService>;
+  let mockProductService: SpyObj<ProductService>;
+  let mockSettingsService: SpyObj<SettingsService>;
+  let mockPrinter: SpyObj<Printer>;
+  let mockRouter: SpyObj<Router>;
+  let mockToastController: SpyObj<ToastController>;
+  let mockAlertController: SpyObj<AlertController>;
+  let mockAlert: SpyObj<HTMLIonAlertElement>;
 
   /** Makes the next alert resolve as if the user pressed the given button role */
   const userPresses = (role: string) =>
-    mockAlert.onDidDismiss.and.returnValue(Promise.resolve({ role }));
+    mockAlert.onDidDismiss.mockReturnValue(Promise.resolve({ role }));
 
   // Test data
   const mockOrderItems: OrderItem[] = [
@@ -97,7 +98,7 @@ describe('OrderSummaryComponent', () => {
     itemCountSig = signal(0);
     hasItemsSig = signal(false);
 
-    mockOrderService = jasmine.createSpyObj(
+    mockOrderService = createSpyObj(
       'OrderService',
       ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'updateItemModifiers', 'clearOrder', 'submitOrder'],
       {
@@ -109,21 +110,21 @@ describe('OrderSummaryComponent', () => {
       }
     );
 
-    mockPosService = jasmine.createSpyObj('PosService', ['getSelectedPos', 'clearSelection']);
-    mockPosService.clearSelection.and.returnValue(Promise.resolve());
-    mockPosService.getSelectedPos.and.returnValue({ id: 'pos-1' } as any);
+    mockPosService = createSpyObj('PosService', ['getSelectedPos', 'clearSelection']);
+    mockPosService.clearSelection.mockReturnValue(Promise.resolve());
+    mockPosService.getSelectedPos.mockReturnValue({ id: 'pos-1' } as any);
 
-    mockTenantService = jasmine.createSpyObj('TenantService', ['getCurrentTenantId']);
-    mockTenantService.getCurrentTenantId.and.returnValue('tenant-1');
+    mockTenantService = createSpyObj('TenantService', ['getCurrentTenantId']);
+    mockTenantService.getCurrentTenantId.mockReturnValue('tenant-1');
 
-    mockSettingsService = jasmine.createSpyObj('SettingsService', ['loadTenantSettings'], {
+    mockSettingsService = createSpyObj('SettingsService', ['loadTenantSettings'], {
       currency: signal('USD'),
     });
 
-    mockProductService = jasmine.createSpyObj('ProductService', ['fetchProductsWithPrices']);
-    mockProductService.fetchProductsWithPrices.and.returnValue(of([]));
+    mockProductService = createSpyObj('ProductService', ['fetchProductsWithPrices']);
+    mockProductService.fetchProductsWithPrices.mockReturnValue(of([]));
 
-    mockPrinter = jasmine.createSpyObj('Printer', [
+    mockPrinter = createSpyObj('Printer', [
       'scanForPrinters',
       'selectPrinter',
       'printSample',
@@ -131,20 +132,20 @@ describe('OrderSummaryComponent', () => {
       'isUserManuallyDisconnected',
     ]);
     mockPrinter.selectedPrinter = null;
-    mockPrinter.isUserManuallyDisconnected.and.returnValue(false);
+    mockPrinter.isUserManuallyDisconnected.mockReturnValue(false);
 
-    mockRouter = jasmine.createSpyObj('Router', ['navigate']);
-    mockRouter.navigate.and.returnValue(Promise.resolve(true));
+    mockRouter = createSpyObj('Router', ['navigate']);
+    mockRouter.navigate.mockReturnValue(Promise.resolve(true));
 
-    mockToastController = jasmine.createSpyObj('ToastController', ['create']);
-    const mockToast = jasmine.createSpyObj('Toast', ['present']);
-    mockToastController.create.and.returnValue(Promise.resolve(mockToast));
+    mockToastController = createSpyObj('ToastController', ['create']);
+    const mockToast = createSpyObj('Toast', ['present']);
+    mockToastController.create.mockReturnValue(Promise.resolve(mockToast as unknown as HTMLIonToastElement));
 
-    mockAlertController = jasmine.createSpyObj('AlertController', ['create']);
-    mockAlert = jasmine.createSpyObj('Alert', ['present', 'onDidDismiss']);
-    mockAlert.present.and.returnValue(Promise.resolve());
-    mockAlert.onDidDismiss.and.returnValue(Promise.resolve({ role: 'cancel' }));
-    mockAlertController.create.and.returnValue(Promise.resolve(mockAlert));
+    mockAlertController = createSpyObj('AlertController', ['create']);
+    mockAlert = createSpyObj('Alert', ['present', 'onDidDismiss']);
+    mockAlert.present.mockReturnValue(Promise.resolve());
+    mockAlert.onDidDismiss.mockReturnValue(Promise.resolve({ role: 'cancel' }));
+    mockAlertController.create.mockReturnValue(Promise.resolve(mockAlert));
 
     await TestBed.configureTestingModule({
       imports: [OrderSummaryComponent, TranslateModule.forRoot()],
@@ -233,7 +234,7 @@ describe('OrderSummaryComponent', () => {
       await component.showCancelConfirmation();
 
       expect(mockAlertController.create).toHaveBeenCalled();
-      const alertConfig = (mockAlertController.create as jasmine.Spy).calls.mostRecent().args[0];
+      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
       expect(alertConfig.header).toBe('ORDER_SUMMARY.CANCEL_CONFIRMATION');
       expect(alertConfig.message).toBe('ORDER_SUMMARY.CANCEL_MESSAGE');
     });
@@ -274,14 +275,14 @@ describe('OrderSummaryComponent', () => {
 
       await component.showCashConfirmation();
 
-      const alertConfig = (mockAlertController.create as jasmine.Spy).calls.mostRecent().args[0];
+      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
       expect(alertConfig.message).toContain('Burger');
       expect(alertConfig.message).toContain('16.50');
       expect(mockOrderService.submitOrder).not.toHaveBeenCalled();
     });
 
     it('should submit order on confirmation', async () => {
-      mockOrderService.submitOrder.and.returnValue(of(mockSubmitOrderResponse));
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
 
       await confirmOrder();
 
@@ -289,7 +290,7 @@ describe('OrderSummaryComponent', () => {
     });
 
     it('should navigate to /products on successful order submission', async () => {
-      mockOrderService.submitOrder.and.returnValue(of(mockSubmitOrderResponse));
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
 
       await confirmOrder();
 
@@ -297,9 +298,9 @@ describe('OrderSummaryComponent', () => {
     });
 
     it('should navigate to /products even if receipt printing fails', async () => {
-      mockOrderService.submitOrder.and.returnValue(of(mockSubmitOrderResponse));
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
       mockPrinter.selectedPrinter = { address: 'AA:BB:CC:DD:EE:FF', name: 'Kitchen Printer' };
-      mockPrinter.printReceipt.and.returnValue(Promise.reject(new Error('Printer offline')));
+      mockPrinter.printReceipt.mockReturnValue(Promise.reject(new Error('Printer offline')));
 
       await confirmOrder();
 
@@ -308,9 +309,9 @@ describe('OrderSummaryComponent', () => {
     });
 
     it('should attempt printing when a printer is selected', async () => {
-      mockOrderService.submitOrder.and.returnValue(of(mockSubmitOrderResponse));
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
       mockPrinter.selectedPrinter = { address: 'AA:BB:CC:DD:EE:FF', name: 'Kitchen Printer' };
-      mockPrinter.printReceipt.and.returnValue(Promise.resolve());
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
 
       await confirmOrder();
 
@@ -318,7 +319,7 @@ describe('OrderSummaryComponent', () => {
     });
 
     it('should handle missing PoS or Tenant ID', async () => {
-      mockPosService.getSelectedPos.and.returnValue(null);
+      mockPosService.getSelectedPos.mockReturnValue(null);
 
       await confirmOrder();
 
@@ -329,13 +330,12 @@ describe('OrderSummaryComponent', () => {
     describe('rejected orders', () => {
       /** Lets the error alert be dismissed and returns the last alert config */
       const submitFailingWith = async (status: number, body: unknown = {}) => {
-        mockOrderService.submitOrder.and.returnValue(
+        mockOrderService.submitOrder.mockReturnValue(
           throwError(() => new HttpErrorResponse({ status, error: body }))
         );
         await confirmOrder();
-        const errorAlert = (mockAlertController.create as jasmine.Spy).calls
-          .all()
-          .map((c) => c.args[0])
+        const errorAlert = (mockAlertController.create as jest.Mock).mock.calls
+          .map((c) => c[0])
           .find((cfg) => cfg.header === 'ORDER_SUMMARY.ERRORS.TITLE');
         return errorAlert;
       };
@@ -402,8 +402,8 @@ describe('OrderSummaryComponent', () => {
       // Assert
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         ['/products', 'prod-1', 'modifiers'],
-        jasmine.objectContaining({
-          state: jasmine.objectContaining({
+        expect.objectContaining({
+          state: expect.objectContaining({
             itemId: 'item-1',
             isEditing: true,
           }),

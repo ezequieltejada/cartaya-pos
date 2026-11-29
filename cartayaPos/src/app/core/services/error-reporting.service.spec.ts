@@ -30,22 +30,22 @@ function mockWithScope(
 describe('ErrorReportingService', () => {
   let service: ErrorReportingService;
   let Sentry: {
-    captureMessage: jasmine.Spy;
-    captureException: jasmine.Spy;
-    withScope: jasmine.Spy;
-    logger: Record<'debug' | 'info' | 'warn' | 'error', jasmine.Spy>;
+    captureMessage: jest.Mock;
+    captureException: jest.Mock;
+    withScope: jest.Mock;
+    logger: Record<'debug' | 'info' | 'warn' | 'error', jest.Mock>;
   };
 
   beforeEach(() => {
     Sentry = {
-      captureMessage: jasmine.createSpy('captureMessage'),
-      captureException: jasmine.createSpy('captureException'),
-      withScope: jasmine.createSpy('withScope').and.callFake(mockWithScope),
+      captureMessage: jest.fn(),
+      captureException: jest.fn(),
+      withScope: jest.fn().mockImplementation(mockWithScope),
       logger: {
-        debug: jasmine.createSpy('debug'),
-        info: jasmine.createSpy('info'),
-        warn: jasmine.createSpy('warn'),
-        error: jasmine.createSpy('error'),
+        debug: jest.fn(),
+        info: jest.fn(),
+        warn: jest.fn(),
+        error: jest.fn(),
       },
     };
     TestBed.configureTestingModule({
@@ -59,7 +59,7 @@ describe('ErrorReportingService', () => {
   });
 
   it('should forward console.error messages to Sentry and preserve console output', () => {
-    const originalConsoleErrorSpy = spyOn(console, 'error').and.callFake(() => undefined);
+    const originalConsoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const captureMessageSpy = Sentry.captureMessage;
     const withScopeSpy = Sentry.withScope;
 
@@ -73,7 +73,7 @@ describe('ErrorReportingService', () => {
 
   it('should forward Error instances from console.error as exceptions', () => {
     const captureExceptionSpy = Sentry.captureException;
-    spyOn(console, 'error').and.callFake(() => undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
     const error = new Error('Printer offline');
 
@@ -95,13 +95,13 @@ describe('ErrorReportingService', () => {
       },
     });
 
-    expect(captureExceptionSpy).toHaveBeenCalledWith(jasmine.any(Error));
-    expect((captureExceptionSpy.calls.mostRecent().args[0] as Error).message).toBe('API Error');
+    expect(captureExceptionSpy).toHaveBeenCalledWith(expect.any(Error));
+    expect((captureExceptionSpy.mock.lastCall![0] as Error).message).toBe('API Error');
   });
 
   it('should report HTTP errors by status and code, never the English message', () => {
-    const scope = { setLevel: jasmine.createSpy(), setTag: jasmine.createSpy(), setContext: jasmine.createSpy() };
-    Sentry.withScope.and.callFake((cb: (s: typeof scope) => void) => cb(scope));
+    const scope = { setLevel: jest.fn(), setTag: jest.fn(), setContext: jest.fn() };
+    Sentry.withScope.mockImplementation((cb: (s: typeof scope) => void) => cb(scope));
 
     service.captureHandledException({
       feature: 'order-summary',
@@ -112,10 +112,10 @@ describe('ErrorReportingService', () => {
       }),
     });
 
-    expect((Sentry.captureException.calls.mostRecent().args[0] as Error).message).toBe('HTTP 403 POS_NOT_ASSIGNED');
+    expect((Sentry.captureException.mock.lastCall![0] as Error).message).toBe('HTTP 403 POS_NOT_ASSIGNED');
     expect(scope.setContext).toHaveBeenCalledWith(
       'handled_exception',
-      jasmine.objectContaining({ statusCode: 403, code: 'POS_NOT_ASSIGNED' })
+      expect.objectContaining({ statusCode: 403, code: 'POS_NOT_ASSIGNED' })
     );
   });
 

@@ -5,12 +5,13 @@ import { Pos } from '../models/pos.model';
 import { AuthService } from './auth.service';
 import { PosService } from './pos.service';
 import { StorageService } from './storage.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('PosService', () => {
   let service: PosService;
   let httpMock: HttpTestingController;
-  let storageService: jasmine.SpyObj<StorageService>;
-  let authService: jasmine.SpyObj<AuthService>;
+  let storageService: SpyObj<StorageService>;
+  let authService: SpyObj<AuthService>;
 
   const mockPosList: Pos[] = [
     {
@@ -34,8 +35,8 @@ describe('PosService', () => {
   ];
 
   beforeEach(() => {
-    const storageSpy = jasmine.createSpyObj('StorageService', ['set', 'get', 'remove', 'clear']);
-    const authSpy = jasmine.createSpyObj('AuthService', [
+    const storageSpy = createSpyObj<StorageService>('StorageService', ['set', 'get', 'remove', 'clear']);
+    const authSpy = createSpyObj<AuthService>('AuthService', [
       'login',
       'logout',
       'checkSession',
@@ -55,9 +56,9 @@ describe('PosService', () => {
 
     service = TestBed.inject(PosService);
     httpMock = TestBed.inject(HttpTestingController);
-    storageService = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
-    authService = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
-    authService.getCurrentUser.and.returnValue({ id: 'user-1' } as any);
+    storageService = TestBed.inject(StorageService) as SpyObj<StorageService>;
+    authService = TestBed.inject(AuthService) as SpyObj<AuthService>;
+    authService.getCurrentUser.mockReturnValue({ id: 'user-1' } as any);
   });
 
   afterEach(() => {
@@ -117,7 +118,7 @@ describe('PosService', () => {
 
   describe('selectPos', () => {
     it('should set selectedPos signal and persist to storage', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       await service.selectPos(mockPosList[0]);
 
@@ -129,7 +130,7 @@ describe('PosService', () => {
     });
 
     it('should update selectedPos when different PoS is selected', async () => {
-      storageService.set.and.returnValue(Promise.resolve());
+      storageService.set.mockReturnValue(Promise.resolve());
 
       await service.selectPos(mockPosList[0]);
       expect(service.selectedPos()).toEqual(mockPosList[0]);
@@ -140,8 +141,8 @@ describe('PosService', () => {
     });
 
     it('should not persist when there is no logged-in user', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.set.and.returnValue(Promise.resolve());
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.set.mockReturnValue(Promise.resolve());
 
       await service.selectPos(mockPosList[0]);
 
@@ -153,7 +154,7 @@ describe('PosService', () => {
   describe('clearSelection', () => {
     it('should clear selectedPos and remove from storage', async () => {
       service.selectedPos.set(mockPosList[0]);
-      storageService.remove.and.returnValue(Promise.resolve());
+      storageService.remove.mockReturnValue(Promise.resolve());
 
       await service.clearSelection();
 
@@ -164,7 +165,7 @@ describe('PosService', () => {
 
   describe('restoreSelectedPos', () => {
     it('should restore the saved PoS from the user-scoped key', async () => {
-      storageService.get.and.resolveTo(mockPosList[1]);
+      storageService.get.mockResolvedValue(mockPosList[1]);
 
       await service.restoreSelectedPos();
 
@@ -173,7 +174,7 @@ describe('PosService', () => {
     });
 
     it('should not restore when there is no logged-in user', async () => {
-      authService.getCurrentUser.and.returnValue(null);
+      authService.getCurrentUser.mockReturnValue(null);
 
       await service.restoreSelectedPos();
 

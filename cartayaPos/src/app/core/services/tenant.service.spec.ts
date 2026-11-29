@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { ImageCacheService } from './image-cache.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
+import { createSpyObj } from '../../../testing/spy-obj';
 
 describe('TenantService', () => {
   let service: TenantService;
@@ -14,8 +15,8 @@ describe('TenantService', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: StorageService, useValue: jasmine.createSpyObj('StorageService', ['get', 'set', 'remove']) },
-        { provide: ImageCacheService, useValue: jasmine.createSpyObj('ImageCacheService', ['getCachedImage']) },
+        { provide: StorageService, useValue: createSpyObj('StorageService', ['get', 'set', 'remove']) },
+        { provide: ImageCacheService, useValue: createSpyObj('ImageCacheService', ['getCachedImage']) },
       ],
     });
     service = TestBed.inject(TenantService);

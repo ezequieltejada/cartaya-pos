@@ -4,16 +4,17 @@ import { TranslateModule } from '@ngx-translate/core';
 import { NetworkService } from '../../../core/services/network.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { NetworkStatusComponent } from './network-status.component';
+import { createSpyObj, SpyObj } from '../../../../testing/spy-obj';
 
 describe('NetworkStatusComponent', () => {
   let online: ReturnType<typeof signal<boolean>>;
-  let notifications: jasmine.SpyObj<NotificationService>;
+  let notifications: SpyObj<NotificationService>;
 
   beforeEach(async () => {
     online = signal(true);
-    notifications = jasmine.createSpyObj('NotificationService', ['warning', 'dismiss']);
-    notifications.warning.and.returnValue(Promise.resolve());
-    notifications.dismiss.and.returnValue(Promise.resolve());
+    notifications = createSpyObj('NotificationService', ['warning', 'dismiss']);
+    notifications.warning.mockReturnValue(Promise.resolve());
+    notifications.dismiss.mockReturnValue(Promise.resolve());
 
     await TestBed.configureTestingModule({
       imports: [NetworkStatusComponent, TranslateModule.forRoot()],
@@ -35,8 +36,8 @@ describe('NetworkStatusComponent', () => {
     fixture.detectChanges();
 
     expect(notifications.warning).toHaveBeenCalledWith(
-      jasmine.any(String),
-      jasmine.objectContaining({ id: 'network-offline', duration: 0 })
+      expect.any(String),
+      expect.objectContaining({ id: 'network-offline', duration: 0 })
     );
   });
 

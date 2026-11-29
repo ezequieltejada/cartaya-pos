@@ -4,33 +4,34 @@ import { Subject } from 'rxjs';
 import { NetworkService, NetworkStatus } from './network.service';
 import { OrderQueueService, RetryResult } from './order-queue.service';
 import { SyncCoordinatorService } from './sync-coordinator.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('SyncCoordinatorService', () => {
   let service: SyncCoordinatorService;
-  let queueService: jasmine.SpyObj<OrderQueueService>;
-  let networkService: jasmine.SpyObj<NetworkService>;
+  let queueService: SpyObj<OrderQueueService>;
+  let networkService: SpyObj<NetworkService>;
   let networkChanges$: Subject<NetworkStatus>;
 
   beforeEach(() => {
     networkChanges$ = new Subject<NetworkStatus>();
 
-    const queueServiceSpy = jasmine.createSpyObj('OrderQueueService', [
+    const queueServiceSpy = createSpyObj<OrderQueueService>('OrderQueueService', [
       'processQueue',
       'pendingCount',
       'outOfSyncCount',
     ]);
-    const networkServiceSpy = jasmine.createSpyObj('NetworkService', [
+    const networkServiceSpy = createSpyObj<NetworkService>('NetworkService', [
       'onNetworkChange',
       'getIsOnline',
       'checkNetworkStatus',
     ]);
-    const platformSpy = jasmine.createSpyObj('Platform', ['is']);
+    const platformSpy = createSpyObj<Platform>('Platform', ['is']);
 
-    queueServiceSpy.pendingCount.and.returnValue(0);
-    queueServiceSpy.outOfSyncCount.and.returnValue(0);
-    networkServiceSpy.onNetworkChange.and.returnValue(networkChanges$.asObservable());
-    networkServiceSpy.getIsOnline.and.returnValue(true);
-    platformSpy.is.and.returnValue(false); // Not mobile by default
+    queueServiceSpy.pendingCount.mockReturnValue(0);
+    queueServiceSpy.outOfSyncCount.mockReturnValue(0);
+    networkServiceSpy.onNetworkChange.mockReturnValue(networkChanges$.asObservable());
+    networkServiceSpy.getIsOnline.mockReturnValue(true);
+    platformSpy.is.mockReturnValue(false); // Not mobile by default
 
     TestBed.configureTestingModule({
       providers: [
@@ -42,8 +43,8 @@ describe('SyncCoordinatorService', () => {
     });
 
     service = TestBed.inject(SyncCoordinatorService);
-    queueService = TestBed.inject(OrderQueueService) as jasmine.SpyObj<OrderQueueService>;
-    networkService = TestBed.inject(NetworkService) as jasmine.SpyObj<NetworkService>;
+    queueService = TestBed.inject(OrderQueueService) as SpyObj<OrderQueueService>;
+    networkService = TestBed.inject(NetworkService) as SpyObj<NetworkService>;
   });
 
   afterEach(() => {
@@ -53,9 +54,9 @@ describe('SyncCoordinatorService', () => {
   /** A processQueue() result the test resolves by hand, so "syncing" can be observed. */
   function deferProcessQueue(): { resolve: () => void } {
     let resolve!: () => void;
-    queueService.pendingCount.and.returnValue(5);
-    queueService.outOfSyncCount.and.returnValue(0);
-    queueService.processQueue.and.returnValue(
+    queueService.pendingCount.mockReturnValue(5);
+    queueService.outOfSyncCount.mockReturnValue(0);
+    queueService.processQueue.mockReturnValue(
       new Promise<RetryResult>((r) => {
         resolve = () => r({ total: 5, successful: 5, failed: 0, errors: [] });
       })
@@ -80,8 +81,8 @@ describe('SyncCoordinatorService', () => {
     });
 
     it('should not trigger initial sync if queue is empty', fakeAsync(() => {
-      queueService.pendingCount.and.returnValue(0);
-      queueService.outOfSyncCount.and.returnValue(0);
+      queueService.pendingCount.mockReturnValue(0);
+      queueService.outOfSyncCount.mockReturnValue(0);
 
       service.initialize();
       tick();
@@ -90,9 +91,9 @@ describe('SyncCoordinatorService', () => {
     }));
 
     it('should trigger initial sync if queue has pending items', fakeAsync(() => {
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 5,
           successful: 5,
@@ -108,8 +109,8 @@ describe('SyncCoordinatorService', () => {
     }));
 
     it('should not trigger initial sync if offline', fakeAsync(() => {
-      networkService.getIsOnline.and.returnValue(false);
-      queueService.pendingCount.and.returnValue(5);
+      networkService.getIsOnline.mockReturnValue(false);
+      queueService.pendingCount.mockReturnValue(5);
 
       service.initialize();
       tick();
@@ -121,9 +122,9 @@ describe('SyncCoordinatorService', () => {
   describe('syncQueue()', () => {
     beforeEach(() => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 5,
           successful: 5,
@@ -139,14 +140,14 @@ describe('SyncCoordinatorService', () => {
     });
 
     it('should not sync when offline', async () => {
-      networkService.getIsOnline.and.returnValue(false);
+      networkService.getIsOnline.mockReturnValue(false);
       await service.syncQueue();
       expect(queueService.processQueue).not.toHaveBeenCalled();
     });
 
     it('should not sync when queue is empty', async () => {
-      queueService.pendingCount.and.returnValue(0);
-      queueService.outOfSyncCount.and.returnValue(0);
+      queueService.pendingCount.mockReturnValue(0);
+      queueService.outOfSyncCount.mockReturnValue(0);
       await service.syncQueue();
       expect(queueService.processQueue).not.toHaveBeenCalled();
     });
@@ -193,7 +194,7 @@ describe('SyncCoordinatorService', () => {
     }));
 
     it('should handle sync errors', async () => {
-      queueService.processQueue.and.returnValue(Promise.reject(new Error('Sync failed')));
+      queueService.processQueue.mockReturnValue(Promise.reject(new Error('Sync failed')));
 
       await service.syncQueue();
 
@@ -205,9 +206,9 @@ describe('SyncCoordinatorService', () => {
   describe('network change listener', () => {
     beforeEach(() => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 5,
           successful: 5,
@@ -242,7 +243,7 @@ describe('SyncCoordinatorService', () => {
     }));
 
     it('should throttle network events', fakeAsync(() => {
-      queueService.processQueue.calls.reset();
+      queueService.processQueue.mockClear();
 
       // Send multiple connected events
       networkChanges$.next({
@@ -273,9 +274,9 @@ describe('SyncCoordinatorService', () => {
   describe('manualSync()', () => {
     beforeEach(() => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(3);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(3);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 3,
           successful: 2,
@@ -293,7 +294,7 @@ describe('SyncCoordinatorService', () => {
     });
 
     it('should return empty result if sync fails', async () => {
-      queueService.processQueue.and.returnValue(Promise.reject(new Error('Failed')));
+      queueService.processQueue.mockReturnValue(Promise.reject(new Error('Failed')));
 
       const result = await service.manualSync();
       expect(result).toBeTruthy();
@@ -329,15 +330,15 @@ describe('SyncCoordinatorService', () => {
     });
 
     it('should return result after sync', async () => {
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
       const expectedResult: RetryResult = {
         total: 5,
         successful: 5,
         failed: 0,
         errors: [],
       };
-      queueService.processQueue.and.returnValue(Promise.resolve(expectedResult));
+      queueService.processQueue.mockReturnValue(Promise.resolve(expectedResult));
 
       await service.syncQueue();
 
@@ -357,9 +358,9 @@ describe('SyncCoordinatorService', () => {
     it('should return timestamp after sync', async () => {
       const before = new Date();
 
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 5,
           successful: 5,
@@ -392,7 +393,7 @@ describe('SyncCoordinatorService', () => {
 
   describe('ngOnDestroy()', () => {
     it('should call destroy on component destruction', () => {
-      spyOn(service, 'destroy');
+      jest.spyOn(service, 'destroy').mockImplementation();
       service.ngOnDestroy();
       expect(service.destroy).toHaveBeenCalled();
     });
@@ -401,9 +402,9 @@ describe('SyncCoordinatorService', () => {
   describe('periodic sync', () => {
     it('should trigger periodic sync only when online and queue has items', fakeAsync(() => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 5,
           successful: 5,
@@ -420,9 +421,9 @@ describe('SyncCoordinatorService', () => {
 
     it('should not trigger periodic sync when offline', fakeAsync(() => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      networkService.getIsOnline.and.returnValue(false);
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      networkService.getIsOnline.mockReturnValue(false);
 
       // Fast-forward 5 minutes
       tick(5 * 60 * 1000);
@@ -432,8 +433,8 @@ describe('SyncCoordinatorService', () => {
 
     it('should not trigger periodic sync when queue is empty', fakeAsync(() => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(0);
-      queueService.outOfSyncCount.and.returnValue(0);
+      queueService.pendingCount.mockReturnValue(0);
+      queueService.outOfSyncCount.mockReturnValue(0);
 
       // Fast-forward 5 minutes
       tick(5 * 60 * 1000);
@@ -445,9 +446,9 @@ describe('SyncCoordinatorService', () => {
   describe('sync state signal', () => {
     it('should update sync state signal', async () => {
       service.initialize();
-      queueService.pendingCount.and.returnValue(5);
-      queueService.outOfSyncCount.and.returnValue(0);
-      queueService.processQueue.and.returnValue(
+      queueService.pendingCount.mockReturnValue(5);
+      queueService.outOfSyncCount.mockReturnValue(0);
+      queueService.processQueue.mockReturnValue(
         Promise.resolve({
           total: 5,
           successful: 5,

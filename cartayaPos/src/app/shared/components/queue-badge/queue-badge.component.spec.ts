@@ -2,20 +2,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { OrderQueueService } from '../../../core/services/order-queue.service';
 import { QueueBadgeComponent } from './queue-badge.component';
+import { createSpyObj, SpyObj } from '../../../../testing/spy-obj';
 
 describe('QueueBadgeComponent', () => {
   let component: QueueBadgeComponent;
   let fixture: ComponentFixture<QueueBadgeComponent>;
-  let queueService: jasmine.SpyObj<OrderQueueService>;
-  let router: jasmine.SpyObj<Router>;
+  let queueService: SpyObj<OrderQueueService>;
+  let router: SpyObj<Router>;
 
   beforeEach(async () => {
-    const queueServiceSpy = jasmine.createSpyObj('OrderQueueService', [], {
-      totalQueueSize: jasmine.createSpy().and.returnValue(0),
-      pendingCount: jasmine.createSpy().and.returnValue(0),
-      outOfSyncCount: jasmine.createSpy().and.returnValue(0),
+    const queueServiceSpy = createSpyObj('OrderQueueService', [], {
+      totalQueueSize: jest.fn().mockReturnValue(0),
+      pendingCount: jest.fn().mockReturnValue(0),
+      outOfSyncCount: jest.fn().mockReturnValue(0),
     });
-    const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    const routerSpy = createSpyObj('Router', ['navigate']);
 
     await TestBed.configureTestingModule({
       imports: [QueueBadgeComponent],
@@ -27,8 +28,8 @@ describe('QueueBadgeComponent', () => {
 
     fixture = TestBed.createComponent(QueueBadgeComponent);
     component = fixture.componentInstance;
-    queueService = TestBed.inject(OrderQueueService) as jasmine.SpyObj<OrderQueueService>;
-    router = TestBed.inject(Router) as jasmine.SpyObj<Router>;
+    queueService = TestBed.inject(OrderQueueService) as SpyObj<OrderQueueService>;
+    router = TestBed.inject(Router) as SpyObj<Router>;
   });
 
   it('should create', () => {

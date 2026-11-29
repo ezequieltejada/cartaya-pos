@@ -30,31 +30,36 @@ Run these from `cartayaPos/` unless stated otherwise.
 Notes:
 - Lint patterns are configured in `cartayaPos/angular.json` under `architect.lint.options.lintFilePatterns`.
 
-### Unit tests (Karma + Jasmine)
+### Unit tests (Jest)
 
-- Run all tests (watch): `npm test` (runs `ng test`)
-- Run all tests (CI-style, no watch): `npx ng test --configuration=ci`
+Jest runs on Node + jsdom (jest-preset-angular); no browser is needed.
+Config: `cartayaPos/jest.config.js`. Setup: `cartayaPos/src/setup-jest.ts` (zone.js, fake-indexeddb, DOM mocks).
+
+- Run all tests: `npm test` (runs `jest`)
+- Run all tests (CI-style): `npm run test:ci` (runs `jest --ci`)
+- `tsconfig.spec.json` targets es2016 on purpose: native async/await isn't zone-aware, so `fakeAsync`/`tick` can't flush it. Don't raise the target.
+- `setup-jest.ts` must import `zone.js` and `zone.js/testing` before the TestBed is initialized.
+- jsdom has no IndexedDB, `structuredClone` or `fetch`; `setup-jest.ts` provides `fake-indexeddb` and a `structuredClone` polyfill.
 
 #### Run a single spec file
 
-Use Angular CLI’s `--include` to target a spec.
-
 - Single spec file:
-  - `npx ng test --include='src/app/core/services/auth.service.spec.ts'`
-- Match by glob:
-  - `npx ng test --include='**/language.service.spec.ts'`
+  - `npx jest src/app/core/services/auth.service.spec.ts`
+- Match by pattern:
+  - `npx jest language.service`
 
 The repo already includes an example script:
-- `npm run test:i18n` (runs `ng test --include='**/language.service.spec.ts'`)
+- `npm run test:i18n` (runs `jest language.service`)
 
 #### Run a single test (focused)
 
-Prefer Jasmine focus when you truly need one test:
-- Change `describe(...)` → `fdescribe(...)` or `it(...)` → `fit(...)`
+Prefer `-t` when you truly need one test:
+- `npx jest -t 'test name'`
+- Or temporarily change `describe(...)` → `describe.only(...)` or `it(...)` → `it.only(...)`
 
 Rules of thumb:
-- Don’t commit focused specs (`fdescribe`/`fit`). Revert before finalizing.
-- Prefer `--include` over `fdescribe` when possible.
+- Don’t commit focused specs (`describe.only`/`it.only`). Revert before finalizing.
+- Prefer a file path or `-t` over `.only` when possible.
 
 ### E2E tests
 
@@ -147,10 +152,10 @@ Logging:
 - Prefer keeping state in dedicated services (signals) rather than in many components.
 - Keep signals `readonly` where possible and mutate via service methods.
 
-### Testing style (Jasmine)
+### Testing style (Jest)
 
-- Tests are written with Jasmine + TestBed.
-- Use `jasmine.createSpyObj` for service mocks (see `*.spec.ts`).
+- Tests are written with Jest + TestBed.
+- Use `createSpyObj<T>()` from `cartayaPos/src/testing/spy-obj.ts` for service mocks (type: `SpyObj<T>` = `jest.Mocked<T>`; see `*.spec.ts`).
 - After HTTP tests, verify with `httpMock.verify()`.
 - Use `TestBed.runInInjectionContext(...)` for testing functional guards/interceptors.
 

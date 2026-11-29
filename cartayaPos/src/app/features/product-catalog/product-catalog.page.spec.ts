@@ -18,22 +18,23 @@ import { SettingsService } from '../../core/services/settings.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { Printer } from '../../services/printer';
 import { ProductCatalogPage } from './product-catalog.page';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('ProductCatalogPage', () => {
   let component: ProductCatalogPage;
   let fixture: ComponentFixture<ProductCatalogPage>;
 
-  let productService: jasmine.SpyObj<ProductService>;
-  let categoryService: jasmine.SpyObj<CategoryService>;
-  let tenantService: jasmine.SpyObj<TenantService>;
-  let settingsService: jasmine.SpyObj<SettingsService>;
-  let posService: jasmine.SpyObj<PosService>;
-  let authService: jasmine.SpyObj<AuthService>;
-  let modifierService: jasmine.SpyObj<ModifierService>;
-  let orderService: jasmine.SpyObj<OrderService>;
-  let router: jasmine.SpyObj<Router>;
-  let toast: { present: jasmine.Spy };
-  let toastController: jasmine.SpyObj<ToastController>;
+  let productService: SpyObj<ProductService>;
+  let categoryService: SpyObj<CategoryService>;
+  let tenantService: SpyObj<TenantService>;
+  let settingsService: SpyObj<SettingsService>;
+  let posService: SpyObj<PosService>;
+  let authService: SpyObj<AuthService>;
+  let modifierService: SpyObj<ModifierService>;
+  let orderService: SpyObj<OrderService>;
+  let router: SpyObj<Router>;
+  let toast: { present: jest.Mock };
+  let toastController: SpyObj<ToastController>;
   let printer: { isConnected: boolean; printerAvailable: ReturnType<typeof signal<boolean>> };
 
   const productsSig = signal<Product[]>([]);
@@ -62,7 +63,7 @@ describe('ProductCatalogPage', () => {
     itemCountSig.set(0);
 
     productService = Object.assign(
-      jasmine.createSpyObj('ProductService', [
+      createSpyObj('ProductService', [
         'clearCache',
         'fetchProductsWithPrices',
         'setFilterText',
@@ -75,32 +76,32 @@ describe('ProductCatalogPage', () => {
         error: errorSig,
         selectedCategoryId: 'all',
       }
-    ) as unknown as jasmine.SpyObj<ProductService>;
-    productService.clearCache.and.resolveTo();
-    productService.fetchProductsWithPrices.and.returnValue(of([]));
+    ) as unknown as SpyObj<ProductService>;
+    productService.clearCache.mockResolvedValue(undefined);
+    productService.fetchProductsWithPrices.mockReturnValue(of([]));
 
     categoryService = Object.assign(
-      jasmine.createSpyObj('CategoryService', ['fetchCategories']),
+      createSpyObj('CategoryService', ['fetchCategories']),
       { sortedCategories: sortedCategoriesSig }
-    ) as unknown as jasmine.SpyObj<CategoryService>;
-    categoryService.fetchCategories.and.returnValue(of([]));
+    ) as unknown as SpyObj<CategoryService>;
+    categoryService.fetchCategories.mockReturnValue(of([]));
 
-    tenantService = jasmine.createSpyObj('TenantService', ['getCurrentTenantId']);
-    tenantService.getCurrentTenantId.and.returnValue('tenant-1');
-    settingsService = jasmine.createSpyObj('SettingsService', ['loadTenantSettings']);
-    posService = jasmine.createSpyObj('PosService', ['getSelectedPos']);
-    posService.getSelectedPos.and.returnValue(mockPos);
-    authService = jasmine.createSpyObj('AuthService', ['getCurrentUser', 'logout']);
-    authService.logout.and.returnValue(of(undefined));
-    modifierService = jasmine.createSpyObj('ModifierService', ['fetchProductModifiers']);
-    modifierService.fetchProductModifiers.and.returnValue(of([]));
-    orderService = Object.assign(jasmine.createSpyObj('OrderService', ['addConfiguredProduct']), {
+    tenantService = createSpyObj('TenantService', ['getCurrentTenantId']);
+    tenantService.getCurrentTenantId.mockReturnValue('tenant-1');
+    settingsService = createSpyObj('SettingsService', ['loadTenantSettings']);
+    posService = createSpyObj('PosService', ['getSelectedPos']);
+    posService.getSelectedPos.mockReturnValue(mockPos);
+    authService = createSpyObj('AuthService', ['getCurrentUser', 'logout']);
+    authService.logout.mockReturnValue(of(undefined));
+    modifierService = createSpyObj('ModifierService', ['fetchProductModifiers']);
+    modifierService.fetchProductModifiers.mockReturnValue(of([]));
+    orderService = Object.assign(createSpyObj('OrderService', ['addConfiguredProduct']), {
       itemCount: itemCountSig,
-    }) as unknown as jasmine.SpyObj<OrderService>;
-    router = jasmine.createSpyObj('Router', ['navigate']);
-    toast = { present: jasmine.createSpy('present').and.resolveTo() };
-    toastController = jasmine.createSpyObj('ToastController', ['create']);
-    toastController.create.and.resolveTo(toast as never);
+    }) as unknown as SpyObj<OrderService>;
+    router = createSpyObj('Router', ['navigate']);
+    toast = { present: jest.fn().mockResolvedValue(undefined) };
+    toastController = createSpyObj('ToastController', ['create']);
+    toastController.create.mockResolvedValue(toast as never);
     printer = { isConnected: false, printerAvailable: signal(true) };
 
     await TestBed.configureTestingModule({
@@ -141,7 +142,7 @@ describe('ProductCatalogPage', () => {
     });
 
     it('should go to the PoS selection when no PoS is selected', () => {
-      posService.getSelectedPos.and.returnValue(null);
+      posService.getSelectedPos.mockReturnValue(null);
 
       component.ngOnInit();
 
@@ -149,9 +150,9 @@ describe('ProductCatalogPage', () => {
     });
 
     it('should go home without fetching when no tenant is selected', async () => {
-      spyOn(console, 'warn');
-      spyOn(console, 'error');
-      tenantService.getCurrentTenantId.and.returnValue(null);
+      jest.spyOn(console, 'warn').mockImplementation();
+      jest.spyOn(console, 'error').mockImplementation();
+      tenantService.getCurrentTenantId.mockReturnValue(null);
 
       component.ngOnInit();
       await fixture.whenStable();
@@ -162,7 +163,7 @@ describe('ProductCatalogPage', () => {
     });
 
     it('should not break when loading the products fails (the service reports the error)', async () => {
-      productService.fetchProductsWithPrices.and.returnValue(throwError(() => new Error('boom')));
+      productService.fetchProductsWithPrices.mockReturnValue(throwError(() => new Error('boom')));
 
       component.ngOnInit();
       await fixture.whenStable();
@@ -178,7 +179,7 @@ describe('ProductCatalogPage', () => {
       errorSig.set('API_ERRORS.MISSING_PERMISSIONS');
 
       expect(component.products.length).toBe(1);
-      expect(component.isLoading).toBeTrue();
+      expect(component.isLoading).toBe(true);
       expect(component.errorMessage).toBe('API_ERRORS.MISSING_PERMISSIONS');
     });
 
@@ -194,12 +195,12 @@ describe('ProductCatalogPage', () => {
     });
 
     it('should report an unavailable printer only when it was connected and disappeared', () => {
-      expect(component.isPrinterUnavailable).toBeFalse();
+      expect(component.isPrinterUnavailable).toBe(false);
 
       printer.isConnected = true;
       printer.printerAvailable.set(false);
 
-      expect(component.isPrinterUnavailable).toBeTrue();
+      expect(component.isPrinterUnavailable).toBe(true);
     });
 
     it('should list the categories alphabetically with their product counts', () => {
@@ -227,7 +228,7 @@ describe('ProductCatalogPage', () => {
       component.onSearchInput({ target: { value: '' } });
       component.onSearchInput({ target: { value: null } });
 
-      expect(productService.setFilterText.calls.allArgs()).toEqual([[''], ['']]);
+      expect(productService.setFilterText.mock.calls).toEqual([[''], ['']]);
     });
 
     it('should clear the search text and the filter', () => {
@@ -254,7 +255,7 @@ describe('ProductCatalogPage', () => {
     });
 
     it('should do nothing without a tenant', () => {
-      tenantService.getCurrentTenantId.and.returnValue(null);
+      tenantService.getCurrentTenantId.mockReturnValue(null);
 
       component.retry();
 
@@ -267,12 +268,12 @@ describe('ProductCatalogPage', () => {
     const modifier = { id: 'mod-1' } as Modifier;
 
     beforeEach(() => {
-      spyOn(console, 'log');
-      spyOn(console, 'debug');
+      jest.spyOn(console, 'log').mockImplementation();
+      jest.spyOn(console, 'debug').mockImplementation();
     });
 
     it('should open the modifiers page when the product has modifiers', async () => {
-      modifierService.fetchProductModifiers.and.returnValue(of([modifier]));
+      modifierService.fetchProductModifiers.mockReturnValue(of([modifier]));
 
       await component.onProductTap(burger);
 
@@ -285,14 +286,14 @@ describe('ProductCatalogPage', () => {
       await component.onProductTap(burger);
 
       expect(orderService.addConfiguredProduct).toHaveBeenCalledWith(burger, []);
-      expect(toastController.create).toHaveBeenCalledWith(jasmine.objectContaining({ color: 'success' }));
+      expect(toastController.create).toHaveBeenCalledWith(expect.objectContaining({ color: 'success' }));
       expect(toast.present).toHaveBeenCalled();
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('should add the product directly when checking the modifiers fails', async () => {
-      spyOn(console, 'error');
-      modifierService.fetchProductModifiers.and.returnValue(throwError(() => new Error('offline')));
+      jest.spyOn(console, 'error').mockImplementation();
+      modifierService.fetchProductModifiers.mockReturnValue(throwError(() => new Error('offline')));
 
       await component.onProductTap(burger);
 
@@ -300,8 +301,8 @@ describe('ProductCatalogPage', () => {
     });
 
     it('should add the product directly when the PoS or tenant is missing', async () => {
-      spyOn(console, 'warn');
-      posService.getSelectedPos.and.returnValue(null);
+      jest.spyOn(console, 'warn').mockImplementation();
+      posService.getSelectedPos.mockReturnValue(null);
 
       await component.onProductTap(burger);
 
@@ -323,7 +324,7 @@ describe('ProductCatalogPage', () => {
       component.navigateToProducts();
       component.navigateToSettings();
 
-      expect(router.navigate.calls.allArgs().map((args) => (args[0] as string[]).join(''))).toEqual(['/cart', '/products', '/settings']);
+      expect(router.navigate.mock.calls.map((args) => (args[0] as string[]).join(''))).toEqual(['/cart', '/products', '/settings']);
     });
 
     it('should log out through the auth service', () => {

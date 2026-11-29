@@ -1,16 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
+import { createSpyObj, SpyObj } from '../../testing/spy-obj';
 import { Printer } from '../services/printer';
 import { PrinterTestComponent } from './printer-test.component';
 
 describe('PrinterTestComponent', () => {
   let component: PrinterTestComponent;
   let fixture: ComponentFixture<PrinterTestComponent>;
-  let printer: jasmine.SpyObj<Printer>;
+  let printer: SpyObj<Printer>;
 
   beforeEach(async () => {
-    printer = jasmine.createSpyObj<Printer>('Printer', ['scanForPrinters', 'selectPrinter'], {
+    printer = createSpyObj<Printer>('Printer', ['scanForPrinters', 'selectPrinter'], {
       discoveredPrinters: [],
       selectedPrinter: null,
       selectedAddress: '',
@@ -32,7 +33,7 @@ describe('PrinterTestComponent', () => {
   });
 
   it('should not enable printing until a printer is selected', () => {
-    expect(component.isPrintButtonEnabled).toBeFalse();
+    expect(component.isPrintButtonEnabled).toBe(false);
   });
 
   it('should scan for printers through the Printer service', async () => {

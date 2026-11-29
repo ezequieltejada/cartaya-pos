@@ -6,13 +6,17 @@ import { LanguageState } from './language-state.service';
 import { LanguageService } from './language.service';
 import { SettingsService } from './settings.service';
 import { StorageService } from './storage.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
+import enTranslations from '../../../assets/i18n/en.json';
+import esTranslations from '../../../assets/i18n/es.json';
+import caTranslations from '../../../assets/i18n/ca.json';
 
 describe('LanguageService', () => {
   let service: LanguageService;
-  let translateService: jasmine.SpyObj<TranslateService>;
-  let storageService: jasmine.SpyObj<StorageService>;
-  let authService: jasmine.SpyObj<AuthService>;
-  let settingsService: jasmine.SpyObj<SettingsService>;
+  let translateService: SpyObj<TranslateService>;
+  let storageService: SpyObj<StorageService>;
+  let authService: SpyObj<AuthService>;
+  let settingsService: SpyObj<SettingsService>;
   let languageState: LanguageState;
 
 
@@ -21,10 +25,10 @@ describe('LanguageService', () => {
 
   beforeEach(() => {
     // Create spy objects for dependencies
-    const translateSpy = jasmine.createSpyObj('TranslateService', ['use', 'getBrowserLang']);
-    const storageSpy = jasmine.createSpyObj('StorageService', ['get', 'set']);
-    const authSpy = jasmine.createSpyObj('AuthService', ['getCurrentUser', 'getAccessToken']);
-    const settingsSpy = jasmine.createSpyObj('SettingsService', ['setUserLanguage']);
+    const translateSpy = createSpyObj<TranslateService>('TranslateService', ['use', 'getBrowserLang']);
+    const storageSpy = createSpyObj<StorageService>('StorageService', ['get', 'set']);
+    const authSpy = createSpyObj<AuthService>('AuthService', ['getCurrentUser', 'getAccessToken']);
+    const settingsSpy = createSpyObj<SettingsService>('SettingsService', ['setUserLanguage']);
 
     TestBed.configureTestingModule({
       providers: [
@@ -38,20 +42,20 @@ describe('LanguageService', () => {
     });
 
     service = TestBed.inject(LanguageService);
-    translateService = TestBed.inject(TranslateService) as jasmine.SpyObj<TranslateService>;
-    storageService = TestBed.inject(StorageService) as jasmine.SpyObj<StorageService>;
-    authService = TestBed.inject(AuthService) as jasmine.SpyObj<AuthService>;
-    settingsService = TestBed.inject(SettingsService) as jasmine.SpyObj<SettingsService>;
+    translateService = TestBed.inject(TranslateService) as SpyObj<TranslateService>;
+    storageService = TestBed.inject(StorageService) as SpyObj<StorageService>;
+    authService = TestBed.inject(AuthService) as SpyObj<AuthService>;
+    settingsService = TestBed.inject(SettingsService) as SpyObj<SettingsService>;
     languageState = TestBed.inject(LanguageState);
 
     // Setup default mocks
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    translateSpy.use.and.returnValue({ toPromise: () => Promise.resolve() } as any);
-    storageSpy.get.and.returnValue(Promise.resolve(null));
-    storageSpy.set.and.returnValue(Promise.resolve());
-    authSpy.getCurrentUser.and.returnValue(null);
-    authSpy.getAccessToken.and.returnValue('access-token');
-    settingsSpy.setUserLanguage.and.returnValue(of({}));
+    translateSpy.use.mockReturnValue({ toPromise: () => Promise.resolve() } as any);
+    storageSpy.get.mockReturnValue(Promise.resolve(null));
+    storageSpy.set.mockReturnValue(Promise.resolve());
+    authSpy.getCurrentUser.mockReturnValue(null);
+    authSpy.getAccessToken.mockReturnValue('access-token');
+    settingsSpy.setUserLanguage.mockReturnValue(of({}));
   });
 
   afterEach(() => {
@@ -68,7 +72,7 @@ describe('LanguageService', () => {
         createdAt: '',
         updatedAt: ''
       };
-      authService.getCurrentUser.and.returnValue(mockUser);
+      authService.getCurrentUser.mockReturnValue(mockUser);
 
       await service.init();
 
@@ -77,8 +81,8 @@ describe('LanguageService', () => {
     });
 
     it('should load saved language preference from storage when no backend settings', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.resolve('es'));
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.resolve('es'));
 
       await service.init();
 
@@ -88,9 +92,9 @@ describe('LanguageService', () => {
     });
 
     it('should use browser language when no backend or saved preference', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.resolve(null));
-      translateService.getBrowserLang.and.returnValue('ca');
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      translateService.getBrowserLang.mockReturnValue('ca');
 
       await service.init();
 
@@ -99,9 +103,9 @@ describe('LanguageService', () => {
     });
 
     it('should fallback to en when browser language is not supported', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.resolve(null));
-      translateService.getBrowserLang.and.returnValue('fr');
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      translateService.getBrowserLang.mockReturnValue('fr');
 
       await service.init();
 
@@ -110,9 +114,9 @@ describe('LanguageService', () => {
     });
 
     it('should fallback to en when browser language is null', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.resolve(null));
-      translateService.getBrowserLang.and.returnValue(undefined);
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.resolve(null));
+      translateService.getBrowserLang.mockReturnValue(undefined);
 
       await service.init();
 
@@ -121,8 +125,8 @@ describe('LanguageService', () => {
     });
 
     it('should fallback to en when saved preference is invalid', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.resolve('invalid_lang'));
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.resolve('invalid_lang'));
 
       await service.init();
 
@@ -131,10 +135,10 @@ describe('LanguageService', () => {
     });
 
     it('should set loading state during initialization', async () => {
-      authService.getCurrentUser.and.returnValue(null);
+      authService.getCurrentUser.mockReturnValue(null);
       const loadingStates: boolean[] = [];
       const originalSetLoading = languageState.setLoading.bind(languageState);
-      spyOn(languageState, 'setLoading').and.callFake((loading: boolean) => {
+      jest.spyOn(languageState, 'setLoading').mockImplementation((loading: boolean) => {
         loadingStates.push(loading);
         originalSetLoading(loading);
       });
@@ -146,9 +150,9 @@ describe('LanguageService', () => {
     });
 
     it('should handle storage errors gracefully', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.reject(new Error('Storage error')));
-      spyOn(console, 'error');
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.reject(new Error('Storage error')));
+      jest.spyOn(console, 'error').mockImplementation();
 
       await service.init();
 
@@ -157,10 +161,10 @@ describe('LanguageService', () => {
     });
 
     it('should handle setLanguage errors during init', async () => {
-      authService.getCurrentUser.and.returnValue(null);
+      authService.getCurrentUser.mockReturnValue(null);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      translateService.use.and.returnValue({ toPromise: () => Promise.reject(new Error('Translation error')) } as any);
-      spyOn(console, 'error');
+      translateService.use.mockReturnValue({ toPromise: () => Promise.reject(new Error('Translation error')) } as any);
+      jest.spyOn(console, 'error').mockImplementation();
 
       await service.init();
 
@@ -168,8 +172,8 @@ describe('LanguageService', () => {
     });
 
     it('should check sync status after initialization', async () => {
-      authService.getCurrentUser.and.returnValue(null);
-      storageService.get.and.returnValue(Promise.resolve('es'));
+      authService.getCurrentUser.mockReturnValue(null);
+      storageService.get.mockReturnValue(Promise.resolve('es'));
       languageState.setSyncStatus(false);
 
       await service.init();
@@ -205,7 +209,7 @@ describe('LanguageService', () => {
     });
 
     it('should update sync status to true on successful backend sync', async () => {
-      settingsService.setUserLanguage.and.returnValue(of({ preferredLanguage: 'es' }));
+      settingsService.setUserLanguage.mockReturnValue(of({ preferredLanguage: 'es' }));
 
       await service.setLanguage('es');
 
@@ -213,8 +217,8 @@ describe('LanguageService', () => {
     });
 
     it('should update sync status to false on backend sync failure', async () => {
-      settingsService.setUserLanguage.and.returnValue(throwError(() => new Error('Backend error')));
-      spyOn(console, 'error');
+      settingsService.setUserLanguage.mockReturnValue(throwError(() => new Error('Backend error')));
+      jest.spyOn(console, 'error').mockImplementation();
 
       await service.setLanguage('es');
         await settle();
@@ -239,7 +243,7 @@ describe('LanguageService', () => {
     });
 
     it('should log warning for unsupported language', async () => {
-      spyOn(console, 'warn');
+      jest.spyOn(console, 'warn').mockImplementation();
 
       await service.setLanguage('invalid_lang');
 
@@ -249,7 +253,7 @@ describe('LanguageService', () => {
     it('should set loading state during language change', async () => {
       const loadingStates: boolean[] = [];
       const originalSetLoading = languageState.setLoading.bind(languageState);
-      spyOn(languageState, 'setLoading').and.callFake((loading: boolean) => {
+      jest.spyOn(languageState, 'setLoading').mockImplementation((loading: boolean) => {
         loadingStates.push(loading);
         originalSetLoading(loading);
       });
@@ -262,8 +266,8 @@ describe('LanguageService', () => {
 
     it('should handle TranslateService errors gracefully', async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      translateService.use.and.returnValue({ toPromise: () => Promise.reject(new Error('Translation error')) } as any);
-      spyOn(console, 'error');
+      translateService.use.mockReturnValue({ toPromise: () => Promise.reject(new Error('Translation error')) } as any);
+      jest.spyOn(console, 'error').mockImplementation();
 
       await service.setLanguage('es');
 
@@ -272,8 +276,8 @@ describe('LanguageService', () => {
     });
 
     it('should handle storage errors gracefully', async () => {
-      storageService.set.and.returnValue(Promise.reject(new Error('Storage error')));
-      spyOn(console, 'error');
+      storageService.set.mockReturnValue(Promise.reject(new Error('Storage error')));
+      jest.spyOn(console, 'error').mockImplementation();
 
       await service.setLanguage('es');
 
@@ -359,7 +363,7 @@ describe('LanguageService', () => {
       });
 
       it('should skip the backend sync and stay unsynced when there is no access token', async () => {
-        authService.getAccessToken.and.returnValue(null);
+        authService.getAccessToken.mockReturnValue(null);
 
         await service.setLanguage('es');
         await settle();
@@ -369,14 +373,14 @@ describe('LanguageService', () => {
       });
 
       it('should set isSynced to true on successful sync', async () => {
-        settingsService.setUserLanguage.and.returnValue(of({ preferredLanguage: 'es' }));
+        settingsService.setUserLanguage.mockReturnValue(of({ preferredLanguage: 'es' }));
         await service.setLanguage('es');
         expect(languageState.isSynced()).toBe(true);
       });
 
       it('should set isSynced to false on sync failure and continue with local state', async () => {
-        settingsService.setUserLanguage.and.returnValue(throwError(() => new Error('Network error')));
-        spyOn(console, 'error');
+        settingsService.setUserLanguage.mockReturnValue(throwError(() => new Error('Network error')));
+        jest.spyOn(console, 'error').mockImplementation();
 
         await service.setLanguage('es');
         await settle();
@@ -388,8 +392,8 @@ describe('LanguageService', () => {
 
       it('should set error state on sync failure', async () => {
         const error = new Error('Backend sync failed');
-        settingsService.setUserLanguage.and.returnValue(throwError(() => error));
-        spyOn(console, 'error');
+        settingsService.setUserLanguage.mockReturnValue(throwError(() => error));
+        jest.spyOn(console, 'error').mockImplementation();
 
         await service.setLanguage('es');
 
@@ -397,9 +401,9 @@ describe('LanguageService', () => {
       });
 
       it('should not throw on backend sync failure', async () => {
-        settingsService.setUserLanguage.and.returnValue(throwError(() => new Error('Backend error')));
+        settingsService.setUserLanguage.mockReturnValue(throwError(() => new Error('Backend error')));
 
-        await expectAsync(service.setLanguage('es')).toBeResolved();
+        await expect(service.setLanguage('es')).resolves.toBeUndefined();
       });
     });
 
@@ -407,7 +411,7 @@ describe('LanguageService', () => {
       it('should retry sync if isSynced is false', async () => {
         languageState.setSyncStatus(false);
         languageState.setLanguage('es');
-        settingsService.setUserLanguage.and.returnValue(of({ preferredLanguage: 'es' }));
+        settingsService.setUserLanguage.mockReturnValue(of({ preferredLanguage: 'es' }));
 
         await service.init();
 
@@ -415,8 +419,8 @@ describe('LanguageService', () => {
       });
 
       it('should not retry sync if isSynced is true', async () => {
-        authService.getCurrentUser.and.returnValue(null);
-        settingsService.setUserLanguage.calls.reset();
+        authService.getCurrentUser.mockReturnValue(null);
+        settingsService.setUserLanguage.mockClear();
         languageState.setSyncStatus(true);
         languageState.setLanguage('es');
 
@@ -431,8 +435,8 @@ describe('LanguageService', () => {
       it('should handle sync retry failure gracefully', async () => {
         languageState.setSyncStatus(false);
         languageState.setLanguage('ca');
-        settingsService.setUserLanguage.and.returnValue(throwError(() => new Error('Retry failed')));
-        spyOn(console, 'error');
+        settingsService.setUserLanguage.mockReturnValue(throwError(() => new Error('Retry failed')));
+        jest.spyOn(console, 'error').mockImplementation();
 
         await service.init();
 
@@ -462,7 +466,7 @@ describe('LanguageService', () => {
 
     it('should handle error during language change', async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      translateService.use.and.returnValue({ toPromise: () => Promise.reject(new Error('Error')) } as any);
+      translateService.use.mockReturnValue({ toPromise: () => Promise.reject(new Error('Error')) } as any);
 
       await service.setLanguage('es');
 
@@ -479,8 +483,8 @@ describe('LanguageService', () => {
         createdAt: '',
         updatedAt: ''
       };
-      authService.getCurrentUser.and.returnValue(mockUser);
-      storageService.get.and.returnValue(Promise.resolve('es'));
+      authService.getCurrentUser.mockReturnValue(mockUser);
+      storageService.get.mockReturnValue(Promise.resolve('es'));
 
       await service.init();
 
@@ -496,8 +500,8 @@ describe('LanguageService', () => {
         createdAt: '',
         updatedAt: ''
       };
-      authService.getCurrentUser.and.returnValue(mockUser);
-      storageService.get.and.returnValue(Promise.resolve('es'));
+      authService.getCurrentUser.mockReturnValue(mockUser);
+      storageService.get.mockReturnValue(Promise.resolve('es'));
 
       await service.init();
 
@@ -544,14 +548,14 @@ describe('Translation Files Validation', () => {
   const languages = ['en', 'es', 'ca'];
   const translationFiles: Record<string, Record<string, unknown>> = {};
 
-  beforeAll(async () => {
-    // Load all translation files
+  beforeAll(() => {
+    // Load all translation files (imported as JSON: Jest has no HTTP server serving /assets)
+    const bundled: Record<string, Record<string, unknown>> = { en: enTranslations, es: esTranslations, ca: caTranslations };
     for (const lang of languages) {
-      const response = await fetch(`/assets/i18n/${lang}.json`);
-      if (!response.ok) {
+      if (!bundled[lang]) {
         throw new Error(`Failed to load translation file for language: ${lang}`);
       }
-      translationFiles[lang] = await response.json();
+      translationFiles[lang] = bundled[lang];
     }
   });
 
@@ -574,7 +578,7 @@ describe('Translation Files Validation', () => {
   it('should not have empty translation values', () => {
     languages.forEach(lang => {
       const emptyKeys = findEmptyValues(translationFiles[lang]);
-      expect(emptyKeys).toEqual([], `Language "${lang}" has empty values for keys: ${emptyKeys.join(', ')}`);
+      expect(emptyKeys).toEqual([]); // `Language "${lang}" has empty values for keys: ${emptyKeys.join(', ')}`
     });
   });
 
@@ -589,14 +593,14 @@ describe('Translation Files Validation', () => {
       }
     });
 
-    expect(invalidKeys).toEqual([], `Invalid key naming convention for: ${invalidKeys.join(', ')}`);
+    expect(invalidKeys).toEqual([]); // `Invalid key naming convention for: ${invalidKeys.join(', ')}`
   });
 
   it('should not have duplicate keys within any language file', () => {
     languages.forEach(lang => {
       const keys = getAllKeys(translationFiles[lang]);
       const uniqueKeys = new Set(keys);
-      expect(keys.length).toBe(uniqueKeys.size, `Language "${lang}" has duplicate keys`);
+      expect(keys.length).toBe(uniqueKeys.size); // `Language "${lang}" has duplicate keys`
     });
   });
 

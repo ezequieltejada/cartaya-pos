@@ -32,7 +32,7 @@ describe('ThemeService', () => {
     const service = create();
     service.init();
 
-    expect(service.isDark()).toBeTrue();
+    expect(service.isDark()).toBe(true);
     expect(root.getAttribute('data-theme')).toBe('dark');
   });
 

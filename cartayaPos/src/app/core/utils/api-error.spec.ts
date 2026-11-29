@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TranslateService } from '@ngx-translate/core';
 import { API_ERROR_CODES, API_FIELD_ERROR_CODES, parseApiError, translateApiError } from './api-error';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
 import ca from '../../../assets/i18n/ca.json';
+import { createSpyObj } from '../../../testing/spy-obj';
 
 describe('api-error', () => {
   const err = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
@@ -26,8 +28,8 @@ describe('api-error', () => {
   });
 
   it('translates by code with params and never uses message', () => {
-    const translate = jasmine.createSpyObj('TranslateService', ['instant']);
-    translate.instant.and.returnValue('ok');
+    const translate = createSpyObj<TranslateService>('TranslateService', ['instant']);
+    translate.instant.mockReturnValue('ok');
     translateApiError(translate, err(422, { code: 'CURRENCY_MISMATCH', message: 'English', params: { expected: 'EUR' } }));
     expect(translate.instant).toHaveBeenCalledWith('API_ERRORS.CURRENCY_MISMATCH', { expected: 'EUR' });
   });
@@ -35,8 +37,8 @@ describe('api-error', () => {
   [['en', en], ['es', es], ['ca', ca]].forEach(([lang, file]) => {
     it(`has every API code in ${lang}.json`, () => {
       const json = file as { API_ERRORS: Record<string, string>; API_FIELD_ERRORS: Record<string, string> };
-      API_ERROR_CODES.forEach((c) => expect(json.API_ERRORS[c]).withContext(c).toBeTruthy());
-      API_FIELD_ERROR_CODES.forEach((c) => expect(json.API_FIELD_ERRORS[c]).withContext(c).toBeTruthy());
+      API_ERROR_CODES.forEach((c) => expect(json.API_ERRORS[c]).toBeTruthy());
+      API_FIELD_ERROR_CODES.forEach((c) => expect(json.API_FIELD_ERRORS[c]).toBeTruthy());
     });
   });
 });

@@ -2,21 +2,22 @@ import { fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing
 import type { App } from '@capacitor/app';
 import type { CapacitorThermalPrinter } from 'capacitor-thermal-printer';
 
+import { createSpyObj, SpyObj } from '../../testing/spy-obj';
 import { CAPACITOR_APP } from '../core/tokens/capacitor-app.token';
 import { Printer, THERMAL_PRINTER } from './printer';
 
 describe('Printer', () => {
   let service: Printer;
-  let thermal: jasmine.SpyObj<typeof CapacitorThermalPrinter>;
-  let capApp: jasmine.SpyObj<typeof App>;
-  let addListenerSpy: jasmine.Spy;
-  let appAddListenerSpy: jasmine.Spy;
+  let thermal: SpyObj<typeof CapacitorThermalPrinter>;
+  let capApp: SpyObj<typeof App>;
+  let addListenerSpy: jest.Mock;
+  let appAddListenerSpy: jest.Mock;
   let builder: {
-    align: jasmine.Spy;
-    text: jasmine.Spy;
-    qr: jasmine.Spy;
-    cutPaper: jasmine.Spy;
-    write: jasmine.Spy;
+    align: jest.Mock;
+    text: jest.Mock;
+    qr: jest.Mock;
+    cutPaper: jest.Mock;
+    write: jest.Mock;
   };
   const eventHandlers = new Map<string, (payload?: unknown) => void>();
   const appEventHandlers = new Map<string, (payload?: unknown) => void>();
@@ -26,26 +27,26 @@ describe('Printer', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    thermal = jasmine.createSpyObj('CapacitorThermalPrinter', [
+    thermal = createSpyObj('CapacitorThermalPrinter', [
       'addListener', 'isConnected', 'connect', 'begin', 'disconnect', 'startScan', 'stopScan',
     ]);
-    capApp = jasmine.createSpyObj('App', ['addListener']);
+    capApp = createSpyObj('App', ['addListener']);
     eventHandlers.clear();
     appEventHandlers.clear();
 
-    addListenerSpy = thermal.addListener.and.callFake(async (eventName, handler) => {
+    addListenerSpy = thermal.addListener.mockImplementation((async (eventName: string, handler: unknown) => {
       eventHandlers.set(eventName, handler as (payload?: unknown) => void);
       return {
-        remove: jasmine.createSpy(`remove-${eventName}`),
+        remove: jest.fn().mockName(`remove-${eventName}`),
       } as never;
-    });
+    }) as never) as unknown as jest.Mock;
 
-    appAddListenerSpy = capApp.addListener.and.callFake(async (eventName, handler) => {
+    appAddListenerSpy = capApp.addListener.mockImplementation((async (eventName: string, handler: unknown) => {
       appEventHandlers.set(eventName, handler as (payload?: unknown) => void);
       return {
-        remove: jasmine.createSpy(`remove-app-${eventName}`),
+        remove: jest.fn().mockName(`remove-app-${eventName}`),
       } as never;
-    });
+    }) as never) as unknown as jest.Mock;
 
     TestBed.configureTestingModule({
       providers: [
@@ -56,17 +57,17 @@ describe('Printer', () => {
     service = TestBed.inject(Printer);
 
     builder = {
-      align: jasmine.createSpy('align'),
-      text: jasmine.createSpy('text'),
-      qr: jasmine.createSpy('qr'),
-      cutPaper: jasmine.createSpy('cutPaper'),
-      write: jasmine.createSpy('write').and.resolveTo(),
+      align: jest.fn().mockName('align'),
+      text: jest.fn().mockName('text'),
+      qr: jest.fn().mockName('qr'),
+      cutPaper: jest.fn().mockName('cutPaper'),
+      write: jest.fn().mockName('write').mockResolvedValue(undefined),
     };
 
-    builder.align.and.callFake(() => builder);
-    builder.text.and.callFake(() => builder);
-    builder.qr.and.callFake(() => builder);
-    builder.cutPaper.and.callFake(() => builder);
+    builder.align.mockImplementation(() => builder);
+    builder.text.mockImplementation(() => builder);
+    builder.qr.mockImplementation(() => builder);
+    builder.cutPaper.mockImplementation(() => builder);
   });
 
   it('should be created', () => {
@@ -86,13 +87,13 @@ describe('Printer', () => {
     service.selectedAddress = service.selectedPrinter.address;
     service.isConnected = true;
 
-    thermal.isConnected.and.resolveTo(true);
-    thermal.begin.and.returnValue(builder as never);
+    thermal.isConnected.mockResolvedValue(true);
+    thermal.begin.mockReturnValue(builder as never);
 
     await service.printReceipt('test receipt');
 
-    expect(addListenerSpy.calls.allArgs().map(([eventName]) => eventName)).toEqual(['connected', 'disconnected']);
-    expect(appAddListenerSpy).toHaveBeenCalledWith('appStateChange', jasmine.any(Function));
+    expect(addListenerSpy.mock.calls.map(([eventName]) => eventName)).toEqual(['connected', 'disconnected']);
+    expect(appAddListenerSpy).toHaveBeenCalledWith('appStateChange', expect.any(Function));
   });
 
   it('should reuse the current connection when printing a receipt', async () => {
@@ -103,9 +104,9 @@ describe('Printer', () => {
     service.selectedAddress = service.selectedPrinter.address;
     service.isConnected = true;
 
-    thermal.isConnected.and.resolveTo(true);
-    const connectSpy = thermal.connect.and.resolveTo(service.selectedPrinter);
-    thermal.begin.and.returnValue(builder as never);
+    thermal.isConnected.mockResolvedValue(true);
+    const connectSpy = thermal.connect.mockResolvedValue(service.selectedPrinter);
+    thermal.begin.mockReturnValue(builder as never);
 
     await service.printReceipt('test receipt');
 
@@ -121,10 +122,10 @@ describe('Printer', () => {
     };
     service.selectedAddress = service.selectedPrinter.address;
 
-    thermal.connect.and.resolveTo(null);
-    spyOn(service, 'ensureBluetoothPermissions').and.resolveTo(true);
+    thermal.connect.mockResolvedValue(null);
+    jest.spyOn(service, 'ensureBluetoothPermissions').mockResolvedValue(true);
 
-    await expectAsync(service.printReceipt('test receipt')).toBeRejectedWithError(
+    await expect(service.printReceipt('test receipt')).rejects.toThrow(
       /Failed to connect to printer "Kitchen Printer" \(AA:BB:CC:DD:EE:FF\)/
     );
     expect(service.connectionError).toContain('Failed to connect to printer');
@@ -197,8 +198,8 @@ describe('Printer', () => {
 
     expect(service.selectedPrinter).toEqual(device);
     expect(service.selectedAddress).toBe(device.address);
-    expect(service.isConnected).toBeTrue();
-    expect(service.printerAvailable()).toBeTrue();
+    expect(service.isConnected).toBe(true);
+    expect(service.printerAvailable()).toBe(true);
     expect(service.status()).toBe('connected');
   });
 
@@ -220,8 +221,8 @@ describe('Printer', () => {
       name: 'Kitchen Printer',
     });
     expect(service.selectedAddress).toBe('AA:BB:CC:DD:EE:FF');
-    expect(service.isConnected).toBeFalse();
-    expect(service.printerAvailable()).toBeTrue();
+    expect(service.isConnected).toBe(false);
+    expect(service.printerAvailable()).toBe(true);
     expect(service.connectionError).toBeNull();
     expect(service.status()).toBe('found-not-connected');
   });
@@ -233,13 +234,13 @@ describe('Printer', () => {
     };
     service.selectedAddress = service.selectedPrinter.address;
 
-    thermal.isConnected.and.resolveTo(false);
+    thermal.isConnected.mockResolvedValue(false);
 
     service.isConnected = true;
     tick(2000);
     flushMicrotasks();
 
-    expect(service.isConnected).toBeFalse();
+    expect(service.isConnected).toBe(false);
     expect(service.status()).toBe('found-not-connected');
   }));
 
@@ -254,12 +255,12 @@ describe('Printer', () => {
     service.selectedAddress = service.selectedPrinter.address;
     service.isConnected = true;
 
-    thermal.isConnected.and.resolveTo(false);
+    thermal.isConnected.mockResolvedValue(false);
 
     appEventHandlers.get('appStateChange')?.({ isActive: true });
     flushMicrotasks();
 
-    expect(service.isConnected).toBeFalse();
+    expect(service.isConnected).toBe(false);
     expect(service.status()).toBe('found-not-connected');
   }));
 });

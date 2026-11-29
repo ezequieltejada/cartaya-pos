@@ -1,20 +1,21 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Platform } from '@ionic/angular';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { NetworkService, NetworkStatus } from './network.service';
 
 describe('NetworkService', () => {
   let service: NetworkService;
-  let platformSpy: jasmine.SpyObj<Platform>;
+  let platformSpy: SpyObj<Platform>;
 
   beforeEach(() => {
-    const platformMock = jasmine.createSpyObj('Platform', ['is']);
+    const platformMock = createSpyObj<Platform>('Platform', ['is']);
 
     TestBed.configureTestingModule({
       providers: [NetworkService, { provide: Platform, useValue: platformMock }],
     });
 
     service = TestBed.inject(NetworkService);
-    platformSpy = TestBed.inject(Platform) as jasmine.SpyObj<Platform>;
+    platformSpy = TestBed.inject(Platform) as SpyObj<Platform>;
   });
 
   it('should be created', () => {
@@ -23,7 +24,7 @@ describe('NetworkService', () => {
 
   describe('Browser Environment', () => {
     beforeEach(() => {
-      platformSpy.is.and.returnValue(false); // Not capacitor
+      platformSpy.is.mockReturnValue(false); // Not capacitor
     });
 
     it('should initialize with navigator.onLine state', () => {
@@ -83,56 +84,56 @@ describe('NetworkService', () => {
   });
 
   describe('Observable', () => {
-    let onLine: jasmine.Spy;
+    let onLine: jest.SpyInstance<boolean, []>;
 
     beforeEach(() => {
-      platformSpy.is.and.returnValue(false);
+      platformSpy.is.mockReturnValue(false);
       // The stream starts from navigator.onLine, so pin it for deterministic tests
-      onLine = spyOnProperty(navigator, 'onLine', 'get');
+      onLine = jest.spyOn(navigator, 'onLine', 'get');
     });
 
     it('should emit the initial state first', () => {
-      onLine.and.returnValue(true);
+      onLine.mockReturnValue(true);
       const statuses: NetworkStatus[] = [];
 
       const subscription = service.onNetworkChange().subscribe((status) => statuses.push(status));
 
       expect(statuses.length).toBe(1);
-      expect(statuses[0].connected).toBeTrue();
+      expect(statuses[0].connected).toBe(true);
       expect(statuses[0].connectionType).toBe('wifi');
       expect(statuses[0].timestamp).toBeDefined();
       subscription.unsubscribe();
     });
 
     it('should emit network status changes on online event', () => {
-      onLine.and.returnValue(false);
+      onLine.mockReturnValue(false);
       const statuses: NetworkStatus[] = [];
       const subscription = service.onNetworkChange().subscribe((status) => statuses.push(status));
 
       window.dispatchEvent(new Event('online'));
 
       expect(statuses.length).toBe(2);
-      expect(statuses[0].connected).toBeFalse();
-      expect(statuses[1].connected).toBeTrue();
+      expect(statuses[0].connected).toBe(false);
+      expect(statuses[1].connected).toBe(true);
       expect(statuses[1].connectionType).toBe('wifi');
       subscription.unsubscribe();
     });
 
     it('should emit network status changes on offline event', () => {
-      onLine.and.returnValue(true);
+      onLine.mockReturnValue(true);
       const statuses: NetworkStatus[] = [];
       const subscription = service.onNetworkChange().subscribe((status) => statuses.push(status));
 
       window.dispatchEvent(new Event('offline'));
 
       expect(statuses.length).toBe(2);
-      expect(statuses[1].connected).toBeFalse();
+      expect(statuses[1].connected).toBe(false);
       expect(statuses[1].connectionType).toBe('none');
       subscription.unsubscribe();
     });
 
     it('should have distinctUntilChanged behavior (no duplicate emissions)', () => {
-      onLine.and.returnValue(true);
+      onLine.mockReturnValue(true);
       let emittedCount = 0;
       const subscription = service.onNetworkChange().subscribe(() => emittedCount++);
 
@@ -149,7 +150,7 @@ describe('NetworkService', () => {
 
   describe('Network Quality', () => {
     beforeEach(() => {
-      platformSpy.is.and.returnValue(false);
+      platformSpy.is.mockReturnValue(false);
     });
 
     it('should return "offline" when not connected', fakeAsync(() => {
@@ -169,7 +170,7 @@ describe('NetworkService', () => {
 
   describe('checkNetworkStatus', () => {
     beforeEach(() => {
-      platformSpy.is.and.returnValue(false);
+      platformSpy.is.mockReturnValue(false);
     });
 
     it('should return current network status', fakeAsync(async () => {
@@ -191,7 +192,7 @@ describe('NetworkService', () => {
 
   describe('Getter Methods', () => {
     beforeEach(() => {
-      platformSpy.is.and.returnValue(false);
+      platformSpy.is.mockReturnValue(false);
     });
 
     it('should return isOnline via getIsOnline method', () => {
@@ -208,7 +209,7 @@ describe('NetworkService', () => {
 
   describe('Signal Reactivity', () => {
     beforeEach(() => {
-      platformSpy.is.and.returnValue(false);
+      platformSpy.is.mockReturnValue(false);
     });
 
     it('isOnline signal should be reactive', fakeAsync(() => {

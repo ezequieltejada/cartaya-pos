@@ -4,16 +4,17 @@
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
     "resolveJsonModule": true,
+    "module": "commonjs",
+    "target": "es2016",
+    "esModuleInterop": true,
     "types": [
-      "jasmine"
+      "jest"
     ]
   },
-  "files": [
-    "src/test.ts",
-    "src/polyfills.ts"
-  ],
   "include": [
     "src/**/*.spec.ts",
-    "src/**/*.d.ts"
+    "src/**/*.d.ts",
+    "src/setup-jest.ts",
+    "src/testing/**/*.ts"
   ]
 }

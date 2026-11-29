@@ -7,12 +7,13 @@ import { Category } from '../models/category.model';
 import { CategoryService } from './category.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
+import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('CategoryService', () => {
   let service: CategoryService;
   let httpMock: HttpTestingController;
-  let storageService: jasmine.SpyObj<StorageService>;
-  let tenantService: jasmine.SpyObj<TenantService>;
+  let storageService: SpyObj<StorageService>;
+  let tenantService: SpyObj<TenantService>;
 
   const mockCategories: Category[] = [
     {
@@ -42,16 +43,16 @@ describe('CategoryService', () => {
   const tenantId = 'tenant-123';
 
   beforeEach(() => {
-    const storageServiceSpy = jasmine.createSpyObj('StorageService', [
+    const storageServiceSpy = createSpyObj<StorageService>('StorageService', [
       'set',
       'get',
       'remove',
       'clear',
     ]);
-    const tenantServiceSpy = jasmine.createSpyObj('TenantService', [
+    const tenantServiceSpy = createSpyObj<TenantService>('TenantService', [
       'getCurrentTenantId',
     ]);
-    tenantServiceSpy.getCurrentTenantId.and.returnValue(tenantId);
+    tenantServiceSpy.getCurrentTenantId.mockReturnValue(tenantId);
 
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, TranslateModule.forRoot()],
@@ -66,14 +67,14 @@ describe('CategoryService', () => {
     httpMock = TestBed.inject(HttpTestingController);
     storageService = TestBed.inject(
       StorageService
-    ) as jasmine.SpyObj<StorageService>;
+    ) as SpyObj<StorageService>;
     tenantService = TestBed.inject(
       TenantService
-    ) as jasmine.SpyObj<TenantService>;
+    ) as SpyObj<TenantService>;
 
-    storageService.get.and.returnValue(Promise.resolve(null));
-    storageService.set.and.returnValue(Promise.resolve());
-    storageService.remove.and.returnValue(Promise.resolve());
+    storageService.get.mockReturnValue(Promise.resolve(null));
+    storageService.set.mockReturnValue(Promise.resolve());
+    storageService.remove.mockReturnValue(Promise.resolve());
   });
 
   afterEach(() => {
@@ -101,7 +102,7 @@ describe('CategoryService', () => {
     });
 
     it('should return cached categories if available and not expired', async () => {
-      storageService.get.and.returnValue(
+      storageService.get.mockReturnValue(
         Promise.resolve({ categories: mockCategories, timestamp: Date.now(), tenantId })
       );
 
@@ -113,7 +114,7 @@ describe('CategoryService', () => {
     });
 
     it('should force refresh when forceRefresh is true', async () => {
-      storageService.get.and.returnValue(
+      storageService.get.mockReturnValue(
         Promise.resolve({ categories: mockCategories, timestamp: Date.now(), tenantId })
       );
 
@@ -128,7 +129,7 @@ describe('CategoryService', () => {
     });
 
     it('should translate API errors by code and return an empty list', async () => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
       const result = firstValueFrom(service.fetchCategories(tenantId));
       await flushAsync();
 
@@ -141,7 +142,7 @@ describe('CategoryService', () => {
     });
 
     it('should show the unreachable-server message when there is no response', async () => {
-      spyOn(console, 'error');
+      jest.spyOn(console, 'error').mockImplementation();
       const result = firstValueFrom(service.fetchCategories(tenantId));
       await flushAsync();
 
@@ -152,8 +153,8 @@ describe('CategoryService', () => {
     });
 
     it('should return an empty list on error when the cache is expired', async () => {
-      spyOn(console, 'error');
-      storageService.get.and.returnValue(
+      jest.spyOn(console, 'error').mockImplementation();
+      storageService.get.mockReturnValue(
         Promise.resolve({
           categories: mockCategories,
           timestamp: Date.now() - 20 * 60 * 1000, // Expired cache
@@ -172,8 +173,8 @@ describe('CategoryService', () => {
     });
 
     it('should return empty array if no tenant ID', async () => {
-      spyOn(console, 'error');
-      tenantService.getCurrentTenantId.and.returnValue(null);
+      jest.spyOn(console, 'error').mockImplementation();
+      tenantService.getCurrentTenantId.mockReturnValue(null);
 
       expect(await firstValueFrom(service.fetchCategories())).toEqual([]);
     });
