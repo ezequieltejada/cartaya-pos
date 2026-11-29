@@ -143,19 +143,21 @@ pipeline {
                         sh 'npm run build'
 
                         echo "--- Uploading Source Maps to Rustrak ---"
-                        sh '''
-                            if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
-                                export SENTRY_URL=https://rustrak.ezetejada.com
-                                export SENTRY_ORG=rustrak
-                                export SENTRY_PROJECT=4
-                                npm run sentry:sourcemaps
-                            elif [ "${BRANCH_NAME:-}" = "main" ]; then
-                                echo "SENTRY_AUTH_TOKEN is required on main to upload Sentry source maps."
-                                exit 1
-                            else
-                                echo "Skipping Sentry source map upload because SENTRY_AUTH_TOKEN is not set."
-                            fi
-                        '''
+                        withCredentials([string(credentialsId: 'SENTRY_AUTH_TOKEN', variable: 'SENTRY_AUTH_TOKEN')]) {
+                            sh '''
+                                if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
+                                    export SENTRY_URL=https://rustrak.ezetejada.com
+                                    export SENTRY_ORG=rustrak
+                                    export SENTRY_PROJECT=4
+                                    npm run sentry:sourcemaps
+                                elif [ "${BRANCH_NAME:-}" = "main" ]; then
+                                    echo "SENTRY_AUTH_TOKEN is required on main to upload Sentry source maps."
+                                    exit 1
+                                else
+                                    echo "Skipping Sentry source map upload because SENTRY_AUTH_TOKEN is not set."
+                                fi
+                            '''
+                        }
                     }
                 }
             }
