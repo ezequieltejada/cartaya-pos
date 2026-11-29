@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { cartOutline, checkmarkCircleOutline, close, closeCircleOutline, cloudUploadOutline, gridOutline, homeOutline, imageOutline, logOutOutline, menu, moonOutline, receiptOutline, settingsOutline, sunnyOutline } from 'ionicons/icons';
 import { Subscription } from 'rxjs';
 import { AuthService } from './core/services/auth.service';
+import { BusinessContextService } from './core/services/business-context.service';
 import { LanguageService } from './core/services/language.service';
 import { LoggerService } from './core/services/logger.service';
 import { ThemeService } from './core/services/theme.service';
@@ -33,6 +34,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private languageService = inject(LanguageService);
   private tenantService = inject(TenantService);
   private posService = inject(PosService);
+  private businessContext = inject(BusinessContextService);
   private settingsService = inject(SettingsService);
   private syncCoordinator = inject(SyncCoordinatorService);
   private printerService = inject(Printer);
@@ -95,8 +97,22 @@ export class AppComponent implements OnInit, OnDestroy {
 
           // Only the login page needs redirecting; '/' already redirects to
           // /products and other URLs are deep links we keep.
-          if (this.router.url.startsWith('/auth')) {
-            this.router.navigate(['/products'], { replaceUrl: true });
+          const leaveLogin = (): void => {
+            if (this.router.url.startsWith('/auth')) {
+              this.router.navigate(['/products'], { replaceUrl: true });
+            }
+          };
+          if (this.tenantService.getSelectedTenant()) {
+            leaveLogin();
+          }
+
+          // Reconcile the stored business with the user's current memberships.
+          // Offline-safe: a failed refresh keeps the stored business.
+          const refreshed = await this.businessContext.refresh();
+          if (this.tenantService.getSelectedTenant()) {
+            leaveLogin();
+          } else if (refreshed === 'ok') {
+            this.router.navigate(['/business-selection'], { replaceUrl: true });
           }
         } else {
           this.authService.sessionChecked.set(true);
@@ -230,6 +246,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   logout() {
     this.authService.logout().subscribe();
+  }
+
+  get selectedTenant() {
+    return this.tenantService.selectedTenant();
   }
 
   closeMenu() {

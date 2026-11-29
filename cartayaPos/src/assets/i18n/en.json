@@ -69,6 +69,19 @@
     "LOADING_MESSAGE": "Loading available locations...",
     "CONTINUE_BUTTON": "Continue"
   },
+  "BUSINESS_SELECTION": {
+    "TITLE": "Choose your business",
+    "SUBTITLE": "Select the business you're working for today.",
+    "FILTER_PLACEHOLDER": "Search by name or @handle",
+    "FILTER_HINT": "Can't see it? Type its handle and press Enter.",
+    "HANDLE_INVALID_FORMAT": "Handles use 3–40 lowercase letters, digits and single hyphens.",
+    "HANDLE_NOT_FOUND": "No business with that handle, or you're not a member of it.",
+    "EMPTY": "Your account isn't linked to any business yet.",
+    "RETRY": "Retry",
+    "CHANGE_BUSINESS": "Change business",
+    "ROLE_OWNER": "Owner",
+    "ROLE_EMPLOYEE": "Employee"
+  },
   "PRODUCT_GRID": {
     "TITLE": "Products",
     "SEARCH_PLACEHOLDER": "Search products...",

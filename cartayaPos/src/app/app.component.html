@@ -12,6 +12,14 @@
       </ion-toolbar>
     </ion-header>
     <ion-content>
+      @if (selectedTenant; as tenant) {
+        <div class="menu-business">
+          <span class="type-title menu-business__name">{{ tenant.name }}</span>
+          @if (tenant.slug) {
+            <span class="type-body-sm menu-business__slug">&#64;{{ tenant.slug }}</span>
+          }
+        </div>
+      }
       <ion-list>
         <ion-menu-toggle auto-hide="false">
           <ion-item button routerLink="/products" routerLinkActive="selected">

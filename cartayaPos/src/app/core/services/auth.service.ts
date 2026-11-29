@@ -120,7 +120,7 @@ export class AuthService {
   /**
    * Log in user with email and password
    * Receives Bearer token from server in the response body
-   * Then fetches user's tenants to establish tenant context
+   * Tenant context is established by the caller (BusinessContextService.refresh)
    */
   login(email: string, password: string): Observable<User> {
     this.isLoading.set(true);
@@ -156,24 +156,7 @@ export class AuthService {
           
           return user;
         }),
-        switchMap((user) => {
-          // After successful login and token storage, fetch user's tenants
-          return this.tenantService.fetchUserTenants().pipe(
-            map((tenants) => {
-              if (tenants.length === 0) {
-                this.log.warn('User has no assigned tenants');
-              }
-              this.isLoading.set(false);
-              return user;
-            }),
-            catchError((error) => {
-              this.log.error('Failed to fetch tenants after login', error);
-              this.isLoading.set(false);
-              // Still return the user even if tenant fetch fails
-              return of(user);
-            })
-          );
-        }),
+        tap(() => this.isLoading.set(false)),
         catchError((error) => {
           this.isLoading.set(false);
           throw error;
@@ -263,7 +246,6 @@ export class AuthService {
    * Check if there is an active session
    * Called on app initialization to restore session
    * Uses the stored access token to verify authentication
-   * Also fetches user's tenants to establish tenant context
    */
   checkSession(): Observable<User | null> {
     this.isLoading.set(true);
@@ -285,15 +267,7 @@ export class AuthService {
           tap((response) => {
             if (response.user) {
               this.currentUser.set(response.user);
-              // Fetch tenants for the authenticated user
-              this.tenantService.fetchUserTenants().subscribe({
-                next: () => {
-                  this.isLoading.set(false);
-                },
-                error: () => {
-                  this.isLoading.set(false);
-                },
-              });
+              this.isLoading.set(false);
             } else {
               this.isLoading.set(false);
             }

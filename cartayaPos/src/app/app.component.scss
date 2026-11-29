@@ -136,3 +136,18 @@ ion-menu {
   display: flex;
   justify-content: center;
 }
+
+.menu-business {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.menu-business__name {
+  color: var(--ink);
+}
+
+.menu-business__slug {
+  color: var(--ink-muted);
+}

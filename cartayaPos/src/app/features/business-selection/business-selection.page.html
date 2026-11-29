@@ -1,0 +1,82 @@
+<ion-content [fullscreen]="true">
+  <main class="biz">
+    <header class="biz__hero">
+      <img src="assets/logotipo.svg" alt="Carta Ya" class="biz__logo" />
+    </header>
+
+    <section class="biz__sheet">
+      <div class="biz__inner">
+        <h1 class="biz__title type-display">{{ 'BUSINESS_SELECTION.TITLE' | translate }}</h1>
+
+        @if (isLoading()) {
+          <div class="biz__state" role="status">
+            <ion-spinner></ion-spinner>
+          </div>
+        } @else if (loadErrorKey(); as errorKey) {
+          <div class="biz__state" role="alert">
+            <p class="type-body">{{ errorKey | translate }}</p>
+            <ion-button fill="outline" (click)="load()">
+              {{ 'BUSINESS_SELECTION.RETRY' | translate }}
+            </ion-button>
+          </div>
+        } @else if (tenants().length === 0) {
+          <div class="biz__state">
+            <p class="type-body">{{ 'BUSINESS_SELECTION.EMPTY' | translate }}</p>
+            <ion-button fill="outline" (click)="load()">
+              {{ 'BUSINESS_SELECTION.RETRY' | translate }}
+            </ion-button>
+          </div>
+        } @else {
+          <p class="biz__prompt type-body">{{ 'BUSINESS_SELECTION.SUBTITLE' | translate }}</p>
+
+          <input
+            class="biz__search"
+            type="search"
+            autocapitalize="none"
+            autocomplete="off"
+            [value]="query()"
+            [attr.placeholder]="'BUSINESS_SELECTION.FILTER_PLACEHOLDER' | translate"
+            [attr.aria-label]="'BUSINESS_SELECTION.FILTER_PLACEHOLDER' | translate"
+            (input)="onQueryInput($event)"
+            (keydown.enter)="onSubmitQuery()"
+          />
+          @if (lookupError(); as lookupKey) {
+            <p class="biz__error type-body-sm" role="alert">{{ lookupKey | translate }}</p>
+          } @else {
+            <p class="biz__hint type-body-sm">{{ 'BUSINESS_SELECTION.FILTER_HINT' | translate }}</p>
+          }
+
+          <ul class="biz__list">
+            @for (tenant of filtered(); track tenant.id) {
+              <li>
+                <button
+                  type="button"
+                  class="biz__card"
+                  [class.biz__card--selected]="selectedId() === tenant.id"
+                  (click)="select(tenant)"
+                >
+                  <span class="biz__card-text">
+                    <span class="type-title biz__name">{{ tenant.name }}</span>
+                    @if (tenant.slug) {
+                      <span class="type-body-sm biz__muted">&#64;{{ tenant.slug }}</span>
+                    }
+                    <span class="type-body-sm biz__muted">
+                      {{
+                        (tenant.role === 'Owner'
+                          ? 'BUSINESS_SELECTION.ROLE_OWNER'
+                          : 'BUSINESS_SELECTION.ROLE_EMPLOYEE') | translate
+                      }}
+                    </span>
+                  </span>
+                  @if (selectedId() === tenant.id) {
+                    <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+  </main>
+</ion-content>

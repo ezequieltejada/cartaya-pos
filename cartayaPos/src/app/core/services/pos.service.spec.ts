@@ -161,6 +161,29 @@ describe('PosService', () => {
       expect(service.selectedPos()).toBeNull();
       expect(storageService.remove).toHaveBeenCalledWith('selectedPos:user-1');
     });
+
+    it('should empty availablePos and selectedPos when a user is logged in', async () => {
+      service.availablePos.set(mockPosList);
+      service.selectedPos.set(mockPosList[0]);
+      storageService.remove.mockReturnValue(Promise.resolve());
+
+      await service.clearSelection();
+
+      expect(service.availablePos()).toEqual([]);
+      expect(service.selectedPos()).toBeNull();
+    });
+
+    it('should empty availablePos even when there is no logged-in user', async () => {
+      authService.getCurrentUser.mockReturnValue(null);
+      service.availablePos.set(mockPosList);
+      service.selectedPos.set(mockPosList[0]);
+
+      await service.clearSelection();
+
+      expect(service.availablePos()).toEqual([]);
+      expect(service.selectedPos()).toBeNull();
+      expect(storageService.remove).not.toHaveBeenCalled();
+    });
   });
 
   describe('restoreSelectedPos', () => {

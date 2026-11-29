@@ -69,6 +69,19 @@
     "LOADING_MESSAGE": "Carregant ubicacions disponibles...",
     "CONTINUE_BUTTON": "Continuar"
   },
+  "BUSINESS_SELECTION": {
+    "TITLE": "Tria el teu negoci",
+    "SUBTITLE": "Selecciona el negoci amb què treballes avui.",
+    "FILTER_PLACEHOLDER": "Cerca per nom o @identificador",
+    "FILTER_HINT": "No el veus? Escriu el seu identificador i prem Intro.",
+    "HANDLE_INVALID_FORMAT": "Els identificadors fan servir de 3 a 40 lletres minúscules, xifres i guions simples.",
+    "HANDLE_NOT_FOUND": "No hi ha cap negoci amb aquest identificador o no n'ets membre.",
+    "EMPTY": "El teu compte encara no està vinculat a cap negoci.",
+    "RETRY": "Torna-ho a provar",
+    "CHANGE_BUSINESS": "Canvia de negoci",
+    "ROLE_OWNER": "Propietari",
+    "ROLE_EMPLOYEE": "Empleat"
+  },
   "PRODUCT_GRID": {
     "TITLE": "Productes",
     "SEARCH_PLACEHOLDER": "Cercar productes...",

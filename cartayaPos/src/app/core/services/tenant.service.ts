@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Tenant } from '../models/tenant.model';
 import { ImageCacheService } from './image-cache.service';
@@ -29,31 +29,34 @@ export class TenantService {
   readonly isLoading = signal(false);
 
   /**
-   * Fetch user's available tenants
-   * Called after successful login to get the list of tenants the user belongs to
+   * Fetch user's available tenants and store them in `userTenants`.
+   * Does not select one (see BusinessContextService). Errors are rethrown.
    */
-  fetchUserTenants(): Observable<Tenant[]> {
+  async fetchUserTenants(): Promise<Tenant[]> {
     this.isLoading.set(true);
-    return this.httpClient
-      .get<{ data: Tenant[] }>(`${this.API_URL}/tenants`)
-      .pipe(
-        tap((response) => {
-          this.userTenants.set(response.data);
-          
-          // If no tenant is selected, select the first one
-          if (response.data.length > 0 && !this.selectedTenant()) {
-            this.selectTenant(response.data[0]);
-          }
-          
-          this.isLoading.set(false);
-        }),
-        map((response): Tenant[] => response.data),
-        catchError((error) => {
-          this.isLoading.set(false);
-          this.log.error('Failed to fetch user tenants', error);
-          return of([]);
-        })
+    try {
+      const response = await firstValueFrom(
+        this.httpClient.get<{ data: Tenant[] }>(`${this.API_URL}/tenants`)
       );
+      this.userTenants.set(response.data);
+      return response.data;
+    } catch (error) {
+      this.log.error('Failed to fetch user tenants', error);
+      throw error;
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  /**
+   * Resolve a business by its handle (slug). Input is normalized
+   * (trimmed, leading '@' dropped, lowercased). Errors propagate.
+   */
+  resolveBySlug(input: string): Promise<Tenant> {
+    const normalized = input.trim().replace(/^@/, '').toLowerCase();
+    return firstValueFrom(
+      this.httpClient.get<Tenant>(`${this.API_URL}/tenants/by-slug/${encodeURIComponent(normalized)}`)
+    );
   }
 
   /**

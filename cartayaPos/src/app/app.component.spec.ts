@@ -9,6 +9,7 @@ import { createSpyObj, SpyObj } from '../testing/spy-obj';
 import { AppComponent } from './app.component';
 import { CAPACITOR_APP } from './core/tokens/capacitor-app.token';
 import { AuthService } from './core/services/auth.service';
+import { BusinessContextService } from './core/services/business-context.service';
 import { LanguageService } from './core/services/language.service';
 import { OrderQueueService } from './core/services/order-queue.service';
 import { PosService } from './core/services/pos.service';
@@ -87,6 +88,7 @@ describe('AppComponent', () => {
           useValue: createSpyObj('TenantService', [
             'restoreSelectedTenant',
             'getCurrentTenantId',
+            'getSelectedTenant',
           ]),
         },
         {
@@ -96,6 +98,10 @@ describe('AppComponent', () => {
         {
           provide: PosService,
           useValue: createSpyObj('PosService', ['restoreSelectedPos']),
+        },
+        {
+          provide: BusinessContextService,
+          useValue: createSpyObj('BusinessContextService', ['refresh']),
         },
         { provide: SyncCoordinatorService, useValue: syncCoordinator },
         { provide: CAPACITOR_APP, useValue: capApp },
@@ -136,6 +142,17 @@ describe('AppComponent', () => {
     ) as SpyObj<TenantService>;
     tenantService.restoreSelectedTenant.mockResolvedValue(undefined);
     tenantService.getCurrentTenantId.mockReturnValue('tenant-1');
+    tenantService.getSelectedTenant.mockReturnValue({
+      id: 'tenant-1',
+      name: 'Cafe Central',
+      slug: 'cafe-central',
+      role: 'Owner',
+    });
+
+    const businessContext = TestBed.inject(
+      BusinessContextService
+    ) as SpyObj<BusinessContextService>;
+    businessContext.refresh.mockImplementation(async () => 'ok');
 
     const posService = TestBed.inject(PosService) as SpyObj<PosService>;
     posService.restoreSelectedPos.mockResolvedValue(undefined);
@@ -176,6 +193,65 @@ describe('AppComponent', () => {
 
     const settings = TestBed.inject(SettingsService) as SpyObj<SettingsService>;
     expect(settings.loadTenantSettings).toHaveBeenCalledWith('tenant-1');
+  });
+
+  describe('business context at startup', () => {
+    const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const businessContext = () =>
+      TestBed.inject(BusinessContextService) as SpyObj<BusinessContextService>;
+    const tenantService = () => TestBed.inject(TenantService) as SpyObj<TenantService>;
+
+    beforeEach(() => {
+      router.url = '/cart';
+      authService.checkSession.mockReturnValue(of({ id: 'user-1' } as any));
+    });
+
+    it('refreshes the businesses once the session is valid', async () => {
+      await component.ngOnInit();
+      await settle();
+
+      expect(businessContext().refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not refresh the businesses when there is no session', async () => {
+      authService.checkSession.mockReturnValue(of(null));
+
+      await component.ngOnInit();
+      await settle();
+
+      expect(businessContext().refresh).not.toHaveBeenCalled();
+    });
+
+    it("goes to business selection when refresh is 'ok' and no business is selected", async () => {
+      tenantService().getSelectedTenant.mockReturnValue(null);
+      tenantService().getCurrentTenantId.mockReturnValue(null);
+
+      await component.ngOnInit();
+      await settle();
+
+      expect(router.navigate).toHaveBeenCalledWith(['/business-selection'], {
+        replaceUrl: true,
+      });
+    });
+
+    it("keeps the current route when refresh is 'ok' and a business is selected", async () => {
+      await component.ngOnInit();
+      await settle();
+
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it("does not redirect when refresh 'failed', even without a selected business", async () => {
+      businessContext().refresh.mockImplementation(async () => 'failed');
+      tenantService().getSelectedTenant.mockReturnValue(null);
+      tenantService().getCurrentTenantId.mockReturnValue(null);
+
+      await component.ngOnInit();
+      await settle();
+
+      expect(router.navigate).not.toHaveBeenCalled();
+      expect(authService.sessionChecked()).toBe(true);
+    });
   });
 
   it('navigates to login with replaceUrl when there is no session', async () => {

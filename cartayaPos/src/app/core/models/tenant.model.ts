@@ -5,7 +5,10 @@
 export interface Tenant {
   id: string;
   name: string;
+  /** Public handle. Missing on older API versions, null until backfilled. */
+  slug?: string | null;
   role: 'Owner' | 'Employee';
-  createdAt: string;
-  updatedAt: string;
+  settings?: Record<string, string>;
+  createdAt?: string | null;
+  updatedAt?: string | null;
 }
