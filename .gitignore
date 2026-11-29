@@ -19,3 +19,6 @@ cartayaPos/android/gradle/android/
 
 # Local secrets (Tailscale auth key, etc.)
 .secrets/
+
+# CodeGraph index (local, rebuilt by .devcontainer/setup-codegraph.sh)
+.codegraph/
