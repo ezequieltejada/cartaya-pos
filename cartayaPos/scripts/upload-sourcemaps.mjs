@@ -71,7 +71,7 @@ console.log(`Injecting debug IDs into ${buildDir}`);
 runSentryCli(['sourcemaps', 'inject', buildDir]);
 
 console.log(`Uploading source maps from ${buildDir} to ${sentryUrl} (project ${sentryProject})`);
-runSentryCli(['--org', sentryOrg, '--project', sentryProject, 'sourcemaps', 'upload', buildDir]);
+runSentryCli(['sourcemaps', 'upload', '--org', sentryOrg, '--project', sentryProject, buildDir]);
 
 for (const sourceMapPath of sourceMaps) {
   rmSync(sourceMapPath, { force: true });
