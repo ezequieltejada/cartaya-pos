@@ -80,6 +80,50 @@ def sanitizeTagSuffix(String value) {
     return sanitized ?: 'branch'
 }
 
+/**
+ * Send a notification to the ntfy instance (never fails the build).
+ * Needs the Jenkins secret text credential "cartaya-ci-ntfy-token".
+ * Must run inside a node (uses curl).
+ */
+def notifyNtfy(Map args) {
+    def shortCommit = (env.GIT_COMMIT ?: '').take(7) ?: 'unknown'
+    def branch = env.CHANGE_BRANCH ?: env.BRANCH_NAME ?: 'unknown'
+    def actions = args.actions.collect { "view, ${it.label}, ${it.url}" }.join('; ')
+    def body = "## ${args.heading}\n\n" +
+        "**Branch:** `${branch}`\n" +
+        "**Commit:** `${shortCommit}`\n" +
+        "**Build:** #${env.BUILD_NUMBER} (${currentBuild.durationString.replace(' and counting', '')})\n\n" +
+        args.actions.collect { "[${it.label}](${it.url})" }.join('\n\n')
+
+    try {
+        writeFile file: 'ntfy-body.md', text: body
+        withCredentials([string(credentialsId: 'cartaya-ci-ntfy-token', variable: 'NTFY_TOKEN')]) {
+            withEnv([
+                "NTFY_TITLE=${args.title}",
+                "NTFY_TAGS=${args.tags}",
+                "NTFY_PRIORITY=${args.priority}",
+                "NTFY_CLICK=${args.click}",
+                "NTFY_ACTIONS=${actions}"
+            ]) {
+                sh '''
+                    curl -sS --fail --max-time 20 \
+                        -H "Authorization: Bearer $NTFY_TOKEN" \
+                        -H "Title: $NTFY_TITLE" \
+                        -H "Tags: $NTFY_TAGS" \
+                        -H "Priority: $NTFY_PRIORITY" \
+                        -H "Markdown: yes" \
+                        -H "Click: $NTFY_CLICK" \
+                        -H "Actions: $NTFY_ACTIONS" \
+                        --data-binary @ntfy-body.md \
+                        https://ntfy.ezetejada.com/cartaya-ci
+                '''
+            }
+        }
+    } catch (err) {
+        echo "ntfy notification failed: ${err.message}"
+    }
+}
+
 pipeline {
     agent none
 
@@ -319,6 +363,7 @@ EOF
                         def branchTagSuffix = sanitizeTagSuffix(branchNameForTag)
                         def tagName = isMain ? "v${normVersion}" : "v${normVersion}-${branchTagSuffix}-${env.BUILD_NUMBER}"
                         def isPrerelease = !isMain
+                        env.RELEASE_URL = "https://github.com/ezequieltejada/cartaya-pos/releases/tag/${tagName}"
                         
                         // 4. Extract Changelog safely
                         def changelogRaw = sh(script: 'git log -1 --pretty=%b', returnStdout: true).trim()
@@ -428,6 +473,37 @@ PY
     post {
         always {
             echo "Pipeline completed."
+        }
+        success {
+            node('jenkins-agent') {
+                def actions = [[label: 'Open job', url: env.BUILD_URL]]
+                if (env.RELEASE_URL) {
+                    actions << [label: 'GitHub release', url: env.RELEASE_URL]
+                }
+                notifyNtfy(
+                    title: "cartaya CI: build passed (${env.JOB_BASE_NAME})",
+                    tags: 'white_check_mark,rocket',
+                    priority: 'default',
+                    click: env.RELEASE_URL ?: env.BUILD_URL,
+                    heading: 'Build succeeded',
+                    actions: actions
+                )
+            }
+        }
+        failure {
+            node('jenkins-agent') {
+                notifyNtfy(
+                    title: "cartaya CI: build failed (${env.JOB_BASE_NAME})",
+                    tags: 'x,rotating_light',
+                    priority: 'high',
+                    click: env.BUILD_URL,
+                    heading: 'Build failed',
+                    actions: [
+                        [label: 'Job details', url: env.BUILD_URL],
+                        [label: 'Console log', url: "${env.BUILD_URL}console"]
+                    ]
+                )
+            }
         }
     }
 }
