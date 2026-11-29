@@ -28,8 +28,18 @@ CG="$(command -v codegraph || true)"
 [[ -z "$CG" ]] && { log "codegraph not on PATH after install; skipping."; exit 0; }
 
 # 2. Put it on every shell's PATH (MCP clients launch "codegraph" by name).
+#    Claude Desktop's SSH sessions run with PATH=/usr/local/bin:/usr/bin:/bin, so
+#    ~/.local/bin alone isn't enough: also link into /usr/local/bin when sudo works.
+CG="$(readlink -f "$CG")"
 mkdir -p "$HOME/.local/bin"
-[[ "$CG" != "$HOME/.local/bin/codegraph" ]] && ln -sfn "$CG" "$HOME/.local/bin/codegraph"
+ln -sfn "$CG" "$HOME/.local/bin/codegraph"
+if [[ -w /usr/local/bin ]]; then
+  ln -sfn "$CG" /usr/local/bin/codegraph
+elif sudo -n true >/dev/null 2>&1; then
+  sudo ln -sfn "$CG" /usr/local/bin/codegraph
+else
+  log "Can't write /usr/local/bin; sessions with a minimal PATH won't find codegraph."
+fi
 
 # 3. Index: build it the first time, sync it afterwards.
 cd "$REPO_ROOT" || exit 0
