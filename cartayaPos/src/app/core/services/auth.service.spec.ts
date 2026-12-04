@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
 
+import { differentPassword, randomPassword } from '../../../testing/random-password';
 import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
@@ -78,7 +79,7 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
-    const credentials = { email: 'test@example.com', password: 'password123' };
+    const credentials = { email: 'test@example.com', password: randomPassword() };
 
     it('should set the current user and persist the tokens and user', async () => {
       const result = firstValueFrom(service.login(credentials.email, credentials.password));
@@ -118,7 +119,7 @@ describe('AuthService', () => {
     });
 
     it('should propagate the API error and stop loading on a failed sign-in', async () => {
-      const result = firstValueFrom(service.login(credentials.email, 'wrong-pass')).catch((e) => e);
+      const result = firstValueFrom(service.login(credentials.email, differentPassword(credentials.password))).catch((e) => e);
 
       httpMock
         .expectOne(`${API}/auth/sign-in/email`)

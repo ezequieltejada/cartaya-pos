@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { BusinessContextService } from '../../../core/services/business-context.service';
 import { TenantService } from '../../../core/services/tenant.service';
 import { LoginPage } from './login.page';
+import { randomPassword } from '../../../../testing/random-password';
 import { createSpyObj, SpyObj } from '../../../../testing/spy-obj';
 
 describe('LoginPage', () => {
@@ -70,7 +71,7 @@ describe('LoginPage', () => {
     beforeEach(() => {
       component.loginForm.setValue({
         email: 'cashier@example.com',
-        password: 'password123',
+        password: randomPassword(),
       });
     });
 
@@ -141,7 +142,7 @@ describe('LoginPage', () => {
       authService.login.mockReturnValue(
         throwError(() => new HttpErrorResponse({ status: 401, error: { code: 'INVALID_CREDENTIALS' } }))
       );
-      component.loginForm.setValue({ email: 'a@b.com', password: 'wrongpass1' });
+      component.loginForm.setValue({ email: 'a@b.com', password: randomPassword() });
 
       await component.onLogin();
 
@@ -152,7 +153,7 @@ describe('LoginPage', () => {
 
   describe('form reset', () => {
     it('clears email and password when the page is shown again (e.g. after logout)', () => {
-      component.loginForm.setValue({ email: 'owner@example.com', password: 'secret-pass1' });
+      component.loginForm.setValue({ email: 'owner@example.com', password: randomPassword() });
 
       component.ionViewWillEnter();
 
@@ -160,7 +161,7 @@ describe('LoginPage', () => {
     });
 
     it('clears the form after a successful login', async () => {
-      component.loginForm.setValue({ email: 'cashier@example.com', password: 'password123' });
+      component.loginForm.setValue({ email: 'cashier@example.com', password: randomPassword() });
 
       await component.onLogin();
 
