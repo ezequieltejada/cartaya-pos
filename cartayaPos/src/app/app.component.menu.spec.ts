@@ -99,22 +99,14 @@ describe('AppComponent side menu business header', () => {
     expect(el.querySelector('.menu-business__slug')?.textContent?.trim()).toBe('@cafe-central');
   });
 
-  it('shows only the business name when the slug is missing', () => {
-    selected.set({ id: 't1', name: 'Cafe Central', role: 'Owner' });
+  it('shows only the business name when the slug is empty (stored by an older app version)', () => {
+    selected.set({ id: 't1', name: 'Cafe Central', slug: '', role: 'Owner' });
 
     const el = render();
 
     expect(el.querySelector('.menu-business__name')?.textContent?.trim()).toBe('Cafe Central');
     expect(el.querySelector('.menu-business__slug')).toBeNull();
     expect(el.textContent).not.toContain('@');
-  });
-
-  it('shows only the business name when the slug is null', () => {
-    selected.set({ id: 't1', name: 'Cafe Central', slug: null, role: 'Employee' });
-
-    const el = render();
-
-    expect(el.querySelector('.menu-business__slug')).toBeNull();
   });
 
   it('shows no business header when no tenant is selected', () => {

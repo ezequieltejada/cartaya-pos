@@ -61,18 +61,6 @@ describe('TenantService', () => {
       expect(service.isLoading()).toBe(false);
     });
 
-    it('keeps a missing slug (today API) and a null slug (before backfill) as-is', async () => {
-      const legacy = { id: 't-3', name: 'Legacy', role: 'Owner' } as Tenant;
-      const nullSlug: Tenant = { id: 't-4', name: 'Null', slug: null, role: 'Employee' };
-      const result = service.fetchUserTenants();
-
-      httpMock.expectOne(`${API}/tenants`).flush({ data: [legacy, nullSlug] });
-
-      const list = await result;
-      expect(list[0].slug).toBeUndefined();
-      expect(list[1].slug).toBeNull();
-    });
-
     it('does NOT auto-select a tenant, even when the list has exactly one', async () => {
       const result = service.fetchUserTenants();
       httpMock.expectOne(`${API}/tenants`).flush({ data: [cafe] });
@@ -164,6 +152,18 @@ describe('TenantService', () => {
 
       expect(storage.get).toHaveBeenCalledWith('selectedTenant');
       expect(service.getSelectedTenant()).toEqual(cafe);
+    });
+
+    it.each([
+      ['without a slug', {}],
+      ['with a null slug', { slug: null }],
+    ])('restoreSelectedTenant gives a tenant stored %s an empty slug', async (_label, storedSlug) => {
+      const stored = { id: 't-1', name: 'Cafe Central', role: 'Owner', ...storedSlug };
+      storage.get.mockResolvedValue(stored);
+
+      await service.restoreSelectedTenant();
+
+      expect(service.getSelectedTenant()).toEqual({ ...stored, slug: '' });
     });
   });
 });

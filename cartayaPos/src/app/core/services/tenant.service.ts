@@ -102,7 +102,8 @@ export class TenantService {
     try {
       const tenant = await this.storageService.get<Tenant>('selectedTenant');
       if (tenant) {
-        this.selectedTenant.set(tenant);
+        // Older app versions stored tenants without a handle; '' until the next refresh
+        this.selectedTenant.set({ ...tenant, slug: tenant.slug ?? '' });
       }
     } catch (e) {
       this.log.trace('Failed to restore selected tenant', { error: String(e) });
