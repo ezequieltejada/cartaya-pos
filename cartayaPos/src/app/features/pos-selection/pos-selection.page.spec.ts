@@ -242,17 +242,8 @@ describe('PosSelectionPage', () => {
         expect(text).toContain('@cafe-central');
       });
 
-      it('shows the name without "@" when the slug is missing', async () => {
-        selectedTenant.set({ id: 't-9', name: 'Legacy Co', role: 'Owner' } as Tenant);
-
-        const text = await render();
-
-        expect(text).toContain('Legacy Co');
-        expect(text).not.toContain('@');
-      });
-
-      it('shows the name without "@" when the slug is null', async () => {
-        selectedTenant.set({ ...cafe, slug: null });
+      it('shows the name without "@" when the slug is empty (stored by an older app version)', async () => {
+        selectedTenant.set({ ...cafe, slug: '' });
 
         const text = await render();
 

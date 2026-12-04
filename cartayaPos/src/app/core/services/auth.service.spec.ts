@@ -43,7 +43,7 @@ describe('AuthService', () => {
     storageService.clear.mockReturnValue(Promise.resolve());
 
     tenantService = createSpyObj('TenantService', ['fetchUserTenants', 'clearSelection']);
-    tenantService.fetchUserTenants.mockReturnValue(of([{ id: 'tenant-1' }]) as never);
+    tenantService.fetchUserTenants.mockReturnValue(of([{ id: 'tenant-1', name: 'Cafe Central', slug: 'cafe-central', role: 'Owner' }]) as never);
     tenantService.clearSelection.mockReturnValue(Promise.resolve());
 
     productService = createSpyObj('ProductService', ['clearCache']);
