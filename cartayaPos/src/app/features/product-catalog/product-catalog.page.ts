@@ -231,7 +231,11 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
 
     if (!tenantId) {
       this.log.error('No tenant selected, redirecting to tenant selection');
-      this.router.navigate(['/']);
+      // Without a PoS, checkPosSelection is already navigating away and a
+      // second navigation would cancel it
+      if (this.posService.getSelectedPos()) {
+        this.router.navigate(['/']);
+      }
       return;
     }
 

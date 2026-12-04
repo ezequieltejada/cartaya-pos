@@ -75,6 +75,8 @@ describe('ModifiersPage', () => {
   const mockTenant = {
     id: 'tenant-1',
     name: 'Test Tenant',
+    slug: 'test-tenant',
+    role: 'Owner',
   };
 
   const mockPos = {

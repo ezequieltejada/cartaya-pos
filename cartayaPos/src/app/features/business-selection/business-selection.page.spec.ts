@@ -25,8 +25,7 @@ describe('BusinessSelectionPage', () => {
   const cafe: Tenant = { id: 't-1', name: 'Cafe Central', slug: 'cafe-central', role: 'Owner' };
   const bar: Tenant = { id: 't-2', name: 'Bar Norte', slug: 'bar-norte', role: 'Employee' };
   const barSur: Tenant = { id: 't-3', name: 'Bar Norte Sur', slug: 'bar-norte-sur', role: 'Employee' };
-  const zeta: Tenant = { id: 't-4', name: 'Zeta Shop', slug: null, role: 'Owner' };
-  const legacy = { id: 't-5', name: 'Legacy Co', role: 'Owner' } as Tenant;
+  const zeta: Tenant = { id: 't-4', name: 'Zeta Shop', slug: 'zeta-shop', role: 'Owner' };
 
   async function create(list: Tenant[]): Promise<void> {
     tenantService.fetchUserTenants.mockImplementation(async () => {
@@ -114,14 +113,6 @@ describe('BusinessSelectionPage', () => {
       expect(text()).toContain('@bar-norte');
     });
 
-    it('renders no "@" for a null slug or a missing slug (today API)', async () => {
-      await create([zeta, legacy]);
-
-      expect(text()).toContain('Zeta Shop');
-      expect(text()).toContain('Legacy Co');
-      expect(text()).not.toContain('@');
-    });
-
     it('shows the role label keys', async () => {
       await create([cafe, bar]);
 
@@ -159,12 +150,6 @@ describe('BusinessSelectionPage', () => {
       await create([cafe, bar, barSur, zeta]);
       setQuery('@cafe');
       expect(ids()).toEqual(['t-1']);
-    });
-
-    it('tolerates tenants without a slug', async () => {
-      await create([cafe, bar, zeta, legacy]);
-      setQuery('zeta');
-      expect(ids()).toEqual(['t-4']);
     });
 
     it('returns everything for an empty query', async () => {

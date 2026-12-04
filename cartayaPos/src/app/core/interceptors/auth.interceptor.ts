@@ -9,16 +9,16 @@ import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotificationService } from '../services/notification.service';
 import { TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { catchError, filter, switchMap, take } from 'rxjs/operators';
+import { AsyncSubject, Observable, throwError } from 'rxjs';
+import { catchError, finalize, switchMap, tap } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
+import { isTransientError } from '../utils/transient-error';
 
 /**
- * Flag to track if token refresh is in progress
+ * Outcome of the token refresh in progress (null when none)
  * Prevents multiple simultaneous refresh requests
  */
-let isRefreshing = false;
-const refreshTokenSubject = new BehaviorSubject<string | null>(null);
+let pendingRefresh: AsyncSubject<string> | null = null;
 
 /**
  * HTTP Interceptor for authentication
@@ -77,64 +77,55 @@ function handle401Error(
   notifications: NotificationService,
   injector: Injector
 ): Observable<HttpEvent<unknown>> {
-  if (!isRefreshing) {
-    isRefreshing = true;
-    refreshTokenSubject.next(null);
+  const retryWith = (token: string): Observable<HttpEvent<unknown>> =>
+    next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
 
-    const refreshToken = authService.getRefreshToken();
+  // Token refresh in progress: wait for its outcome
+  if (pendingRefresh) {
+    return pendingRefresh.pipe(switchMap(retryWith));
+  }
 
-    if (!refreshToken) {
-      // No refresh token available, clear session
-      isRefreshing = false;
-      authService.clearSession();
-      showSessionExpiredToast(notifications, injector);
-      router.navigate(['/auth/login'], { replaceUrl: true });
-      return throwError(() => new Error('No refresh token available'));
-    }
+  if (!authService.getRefreshToken()) {
+    // No refresh token available, clear session
+    authService.clearSession();
+    showSessionExpiredToast(notifications, injector);
+    router.navigate(['/auth/login'], { replaceUrl: true });
+    return throwError(() => new Error('No refresh token available'));
+  }
 
-    return authService.refreshAccessToken().pipe(
-      switchMap((tokens) => {
-        isRefreshing = false;
-        refreshTokenSubject.next(tokens.accessToken);
-        
-        // Retry original request with new token
-        const authReq = req.clone({
-          setHeaders: {
-            Authorization: `Bearer ${tokens.accessToken}`,
-          },
-        });
-        
-        return next(authReq);
-      }),
-      catchError((error) => {
-        isRefreshing = false;
-        refreshTokenSubject.next(null);
-        
-        // Refresh failed, clear session and redirect
+  const refresh = new AsyncSubject<string>();
+  pendingRefresh = refresh;
+
+  return authService.refreshAccessToken().pipe(
+    tap({
+      next: (tokens) => {
+        pendingRefresh = null;
+        refresh.next(tokens.accessToken);
+        refresh.complete();
+      },
+      error: (error) => {
+        pendingRefresh = null;
+        refresh.error(error);
+      },
+    }),
+    finalize(() => {
+      // Still pending here means the caller gave up before the refresh answered
+      if (pendingRefresh === refresh) {
+        pendingRefresh = null;
+        refresh.error(new Error('Token refresh cancelled'));
+      }
+    }),
+    switchMap((tokens) => retryWith(tokens.accessToken)),
+    catchError((error) => {
+      // A rejection ends the session; an unreachable API does not
+      if (!isTransientError(error)) {
         authService.clearSession();
         showSessionExpiredToast(notifications, injector);
         router.navigate(['/auth/login'], { replaceUrl: true });
-        
-        return throwError(() => error);
-      })
-    );
-  } else {
-    // Token refresh in progress, wait for new token
-    return refreshTokenSubject.pipe(
-      filter((token) => token !== null),
-      take(1),
-      switchMap((token) => {
-        // Retry request with new token
-        const authReq = req.clone({
-          setHeaders: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        
-        return next(authReq);
-      })
-    );
-  }
+      }
+      return throwError(() => error);
+    })
+  );
 }
 
 /**

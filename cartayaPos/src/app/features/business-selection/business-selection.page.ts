@@ -54,7 +54,7 @@ export class BusinessSelectionPage implements OnInit {
     }
     return this.sorted().filter(
       (t) =>
-        t.name.toLowerCase().includes(needle) || (t.slug ?? '').toLowerCase().includes(needle)
+        t.name.toLowerCase().includes(needle) || t.slug.toLowerCase().includes(needle)
     );
   });
 
