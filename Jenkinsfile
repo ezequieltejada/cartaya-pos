@@ -138,11 +138,10 @@ pipeline {
         // -------------------------------------------------------------------------
         stage('Environment Checks') {
             agent { label 'jenkins-agent' }
-            options {
-                timeout(time: 5, unit: 'MINUTES')
-            }
 
             steps {
+                // Timeouts go inside steps: stage options { timeout } also counts the wait for an executor
+                timeout(time: 5, unit: 'MINUTES') {
                 script {
                     echo "--- Checking Build Environment ---"
                     sh '''
@@ -153,6 +152,7 @@ pipeline {
                         echo "ANDROID_HOME=${ANDROID_HOME:-NOT SET}"
                         set -e
                     '''
+                }
                 }
             }
         }
@@ -217,9 +217,6 @@ pipeline {
         // Stage 2: Android Build
         // -------------------------------------------------------------------------
         stage('Android Build') {
-            options {
-                timeout(time: 45, unit: 'MINUTES')
-            }
             agent { label 'jenkins-agent' }
 
             environment {
@@ -229,6 +226,7 @@ pipeline {
             }
 
             steps {
+                timeout(time: 45, unit: 'MINUTES') {
                 dir('cartayaPos') {
                     script {
                         echo "--- Preparing Android Workspace ---"
@@ -323,6 +321,7 @@ EOF
                             sh './gradlew :app:assembleDebug --stacktrace'
                         }
                     }
+                }
                 }
             }
             post {
