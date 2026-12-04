@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, map, switchMap, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
+import { isTransientError } from '../utils/transient-error';
 import { ImageCacheService } from './image-cache.service';
 import { LoggerService } from './logger.service';
 import { ProductService } from './product.service';
@@ -40,6 +41,8 @@ export class AuthService {
   private readonly API_URL = `${environment.apiUrl}/api`;
   private readonly ACCESS_TOKEN_KEY = 'access_token';
   private readonly REFRESH_TOKEN_KEY = 'refresh_token';
+  private readonly USER_KEY = 'currentUser';
+  private readonly SESSION_CHECK_TIMEOUT_MS = 8000;
 
   // Writable signals
   readonly currentUser = signal<User | null>(null);
@@ -152,8 +155,8 @@ export class AuthService {
           });
           
           // Store user for later use
-          await this.storageService.set('currentUser', user);
-          
+          await this.storageService.set(this.USER_KEY, user);
+
           return user;
         }),
         tap(() => this.isLoading.set(false)),
@@ -234,9 +237,11 @@ export class AuthService {
         }),
         catchError((error) => {
           this.log.error('Failed to refresh token', error);
-          // If refresh fails, clear session and redirect to login
-          this.clearSession();
-          this.router.navigate(['/auth/login'], { replaceUrl: true });
+          // A rejected refresh ends the session; an unreachable API does not
+          if (!isTransientError(error)) {
+            this.clearSession();
+            this.router.navigate(['/auth/login'], { replaceUrl: true });
+          }
           return throwError(() => error);
         })
       );
@@ -263,27 +268,18 @@ export class AuthService {
         }
 
         // Verify session with the backend
-        this.httpClient.get<{ user: User | null }>(`${this.API_URL}/auth/get-session`).pipe(
-          tap((response) => {
-            if (response.user) {
-              this.currentUser.set(response.user);
-              this.isLoading.set(false);
-            } else {
-              this.isLoading.set(false);
-            }
-          }),
-          map((response): User | null => response.user ?? null),
-          catchError(() => {
-            this.currentUser.set(null);
-            this.isLoading.set(false);
-            return of(null);
-          })
+        this.httpClient.get<{ user: User | null } | null>(`${this.API_URL}/auth/get-session`).pipe(
+          timeout(this.SESSION_CHECK_TIMEOUT_MS),
+          switchMap((response) => this.applySessionUser(response?.user ?? null)),
+          catchError((error) => this.recoverSession(error))
         ).subscribe({
           next: (user) => {
+            this.isLoading.set(false);
             observer.next(user);
             observer.complete();
           },
           error: (err) => {
+            this.isLoading.set(false);
             observer.error(err);
           }
         });
@@ -294,6 +290,59 @@ export class AuthService {
         observer.complete();
       });
     });
+  }
+
+  /** Applies the API's answer about the session: remember the user, or forget the stored session. */
+  private async applySessionUser(user: User | null): Promise<User | null> {
+    if (!user) {
+      await this.forgetSession();
+      return null;
+    }
+
+    this.currentUser.set(user);
+    try {
+      await this.storageService.set(this.USER_KEY, user);
+    } catch (error) {
+      // The session is valid; only the offline copy is stale
+      this.log.error('Failed to store the current user', error);
+    }
+    return user;
+  }
+
+  /**
+   * Decides what a failed session check means: an unreachable API restores the
+   * stored user, a rejection ends the session.
+   */
+  private async recoverSession(error: unknown): Promise<User | null> {
+    if (isTransientError(error)) {
+      return this.restoreStoredUser();
+    }
+
+    if (error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403)) {
+      await this.forgetSession();
+    } else {
+      this.log.error('Failed to check the session', error);
+      this.currentUser.set(null);
+    }
+    return null;
+  }
+
+  private async restoreStoredUser(): Promise<User | null> {
+    let user: User | null = null;
+    try {
+      user = await this.storageService.get<User>(this.USER_KEY);
+    } catch (error) {
+      this.log.error('Failed to load the stored user', error);
+    }
+    this.currentUser.set(user);
+    return user;
+  }
+
+  /** Drops the credentials and the stored user, so they cannot be restored offline. */
+  private async forgetSession(): Promise<void> {
+    this.currentUser.set(null);
+    await this.clearTokens();
+    await this.storageService.remove(this.USER_KEY);
   }
 
   /**
