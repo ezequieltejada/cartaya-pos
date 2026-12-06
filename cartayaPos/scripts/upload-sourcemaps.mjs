@@ -7,7 +7,7 @@ const sentryOrg = process.env.SENTRY_ORG ?? 'rustrak';
 // Rustrak project slug or numeric id (the last segment of the DSN).
 const sentryProject = process.env.SENTRY_PROJECT ?? '4';
 // Source maps go to the Rustrak server, not sentry.io.
-const sentryUrl = process.env.SENTRY_URL ?? 'https://rustrak.ezetejada.com';
+const sentryUrl = process.env.SENTRY_URL ?? 'https://rustrak.tailbc95f3.ts.net';
 const buildDirArg = process.argv[2] ?? 'www';
 const buildDir = resolve(process.cwd(), buildDirArg);
 const sentryCliExecutable = process.platform === 'win32'
