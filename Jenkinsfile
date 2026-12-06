@@ -190,7 +190,7 @@ pipeline {
                         withCredentials([string(credentialsId: 'SENTRY_AUTH_TOKEN', variable: 'SENTRY_AUTH_TOKEN')]) {
                             sh '''
                                 if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
-                                    export SENTRY_URL=https://rustrak.ezetejada.com
+                                    export SENTRY_URL=https://rustrak.tailbc95f3.ts.net
                                     export SENTRY_ORG=rustrak
                                     export SENTRY_PROJECT=4
                                     npm run sentry:sourcemaps
