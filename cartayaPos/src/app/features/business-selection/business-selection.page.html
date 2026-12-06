@@ -57,9 +57,7 @@
                 >
                   <span class="biz__card-text">
                     <span class="type-title biz__name">{{ tenant.name }}</span>
-                    @if (tenant.slug) {
-                      <span class="type-body-sm biz__muted">&#64;{{ tenant.slug }}</span>
-                    }
+                    <span class="type-body-sm biz__muted">&#64;{{ tenant.slug }}</span>
                     <span class="type-body-sm biz__muted">
                       {{
                         (tenant.role === 'Owner'

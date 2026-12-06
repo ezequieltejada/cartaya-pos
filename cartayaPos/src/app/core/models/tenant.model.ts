@@ -5,8 +5,8 @@
 export interface Tenant {
   id: string;
   name: string;
-  /** Public handle. Missing on older API versions, null until backfilled. */
-  slug?: string | null;
+  /** Public handle. '' only for a tenant stored by an older app version, until refreshed. */
+  slug: string;
   role: 'Owner' | 'Employee';
   settings?: Record<string, string>;
   createdAt?: string | null;
