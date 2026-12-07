@@ -11,15 +11,15 @@ let package = Package(
             targets: ["CapApp-SPM"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.5.0"),
-        .package(name: "CapacitorApp", path: "../../../node_modules/.pnpm/@capacitor+app@8.1.1_@capacitor+core@8.5.0/node_modules/@capacitor/app"),
-        .package(name: "CapacitorDevice", path: "../../../node_modules/.pnpm/@capacitor+device@8.0.3_@capacitor+core@8.5.0/node_modules/@capacitor/device"),
-        .package(name: "CapacitorDialog", path: "../../../node_modules/.pnpm/@capacitor+dialog@8.0.1_@capacitor+core@8.5.0/node_modules/@capacitor/dialog"),
-        .package(name: "CapacitorHaptics", path: "../../../node_modules/.pnpm/@capacitor+haptics@8.0.2_@capacitor+core@8.5.0/node_modules/@capacitor/haptics"),
-        .package(name: "CapacitorKeyboard", path: "../../../node_modules/.pnpm/@capacitor+keyboard@8.0.5_@capacitor+core@8.5.0/node_modules/@capacitor/keyboard"),
-        .package(name: "CapacitorNetwork", path: "../../../node_modules/.pnpm/@capacitor+network@8.0.1_@capacitor+core@8.5.0/node_modules/@capacitor/network"),
-        .package(name: "CapacitorStatusBar", path: "../../../node_modules/.pnpm/@capacitor+status-bar@8.0.3_@capacitor+core@8.5.0/node_modules/@capacitor/status-bar"),
-        .package(name: "SentryCapacitor", path: "../../../node_modules/.pnpm/@sentry+capacitor@3.2.1_@capacitor+core@8.5.0_@sentry+angular@10.43.0_@angular+common@2_b934c13b3aa2d124d1a21c08377c8119/node_modules/@sentry/capacitor")
+        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "7.6.11"),
+        .package(name: "CapacitorApp", path: "../../../node_modules/.bun/@capacitor+app@7.1.0+ae06d04256876064/node_modules/@capacitor/app"),
+        .package(name: "CapacitorDevice", path: "../../../node_modules/.bun/@capacitor+device@7.0.2+ae06d04256876064/node_modules/@capacitor/device"),
+        .package(name: "CapacitorDialog", path: "../../../node_modules/.bun/@capacitor+dialog@7.0.2+ae06d04256876064/node_modules/@capacitor/dialog"),
+        .package(name: "CapacitorHaptics", path: "../../../node_modules/.bun/@capacitor+haptics@7.0.2+ae06d04256876064/node_modules/@capacitor/haptics"),
+        .package(name: "CapacitorKeyboard", path: "../../../node_modules/.bun/@capacitor+keyboard@7.0.3+ae06d04256876064/node_modules/@capacitor/keyboard"),
+        .package(name: "CapacitorNetwork", path: "../../../node_modules/.bun/@capacitor+network@7.0.2+ae06d04256876064/node_modules/@capacitor/network"),
+        .package(name: "CapacitorStatusBar", path: "../../../node_modules/.bun/@capacitor+status-bar@7.0.3+ae06d04256876064/node_modules/@capacitor/status-bar"),
+        .package(name: "SentryCapacitor", path: "../../../node_modules/.bun/@sentry+capacitor@3.2.1+7983534ab0d0714e/node_modules/@sentry/capacitor")
     ],
     targets: [
         .target(

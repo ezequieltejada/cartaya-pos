@@ -20,5 +20,8 @@ cartayaPos/android/gradle/android/
 # Local secrets (Tailscale auth key, etc.)
 .secrets/
 
+# Claude Code worktrees
+.claude/worktrees/
+
 # CodeGraph index (local, rebuilt by .devcontainer/setup-codegraph.sh)
 .codegraph/

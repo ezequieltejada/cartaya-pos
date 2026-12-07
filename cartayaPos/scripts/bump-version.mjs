@@ -3,7 +3,6 @@
 import fs from 'node:fs';
 
 const packageJsonPath = new URL('../package.json', import.meta.url);
-const packageLockPath = new URL('../package-lock.json', import.meta.url);
 const buildGradlePath = new URL('../android/app/build.gradle', import.meta.url);
 
 const args = process.argv.slice(2);
@@ -17,7 +16,6 @@ if (!versionSpec) {
 }
 
 const packageJson = readJson(packageJsonPath);
-const packageLock = readJson(packageLockPath);
 const currentVersion = normalizeVersion(packageJson.version);
 const nextVersion = resolveNextVersion(currentVersion, versionSpec);
 
@@ -33,11 +31,6 @@ if (nextBuildGradle === buildGradle) {
 }
 
 packageJson.version = nextVersion;
-packageLock.version = nextVersion;
-
-if (packageLock.packages?.['']) {
-  packageLock.packages[''].version = nextVersion;
-}
 
 if (dryRun) {
   console.log(`package.json: ${currentVersion} -> ${nextVersion}`);
@@ -47,7 +40,6 @@ if (dryRun) {
 }
 
 writeJson(packageJsonPath, packageJson);
-writeJson(packageLockPath, packageLock);
 fs.writeFileSync(buildGradlePath, nextBuildGradle);
 
 console.log(`Updated app version ${currentVersion} -> ${nextVersion}`);

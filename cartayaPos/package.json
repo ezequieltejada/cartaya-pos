@@ -24,6 +24,7 @@
     "version:set": "node scripts/bump-version.mjs"
   },
   "private": true,
+  "packageManager": "bun@1.4.5",
   "dependencies": {
     "@angular/animations": "^20.3.36",
     "@angular/cdk": "20.2.14",

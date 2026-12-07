@@ -34,8 +34,8 @@
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
 
-	// Use 'postCreateCommand' to run commands after the container is created.
-	// "postCreateCommand": "yarn install",
+	// Installs bun (package manager and script runner; Node stays the runtime), then the app dependencies.
+	"postCreateCommand": "npm i -g bun@1.4.5 && cd cartayaPos && bun install",
 
 	// Configure tool-specific properties.
 	// "customizations": {},

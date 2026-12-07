@@ -32,6 +32,7 @@ log.txt
 # Node
 /node_modules
 npm-debug.log
+bun-debug.log*
 yarn-error.log
 
 # IDEs and editors

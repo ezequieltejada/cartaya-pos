@@ -197,7 +197,7 @@ export const SUPPORTED_LANGUAGES: Language[] = [
 
 ### Step 3: Test Language Switching
 
-1. Run the application: `npm start`
+1. Run the application: `bun run start`
 2. Navigate to Settings
 3. Open Language Settings
 4. Select the new language from the radio group
@@ -206,8 +206,8 @@ export const SUPPORTED_LANGUAGES: Language[] = [
 ### Step 4: Run Translation Validation Tests
 
 ```bash
-npm run lint
-npm run test  # Ensure language validation tests pass
+bun run lint
+bun run test  # Ensure language validation tests pass
 ```
 
 ---
@@ -431,8 +431,8 @@ getItemCountLabel(): string {
 ### Run Validation Tests
 
 ```bash
-npm run lint      # Check linting issues
-npm run test      # Run unit tests including i18n validation
+bun run lint      # Check linting issues
+bun run test      # Run unit tests including i18n validation
 ```
 
 ---
@@ -444,7 +444,7 @@ npm run test      # Run unit tests including i18n validation
 The application includes automated tests to validate translation completeness:
 
 ```bash
-npm run test
+bun run test
 ```
 
 These tests verify:
@@ -607,7 +607,7 @@ try {
 **Diagnosis:**
 ```bash
 # Check for orphaned keys
-npm run lint
+bun run lint
 
 # Look for keys in template that aren't in JSON
 grep -r "translate:" src/ | grep -o "'[^']*'" | sort | uniq

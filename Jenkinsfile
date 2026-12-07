@@ -81,6 +81,21 @@ def sanitizeTagSuffix(String value) {
 }
 
 /**
+ * Run a shell script with the pinned bun (package manager and script runner; Node stays the runtime).
+ * Installs bun with the official installer when the agent doesn't have that exact version.
+ */
+def bunSh(String script) {
+    def bunVersion = '1.4.5'
+    sh """
+        export PATH="\$HOME/.bun/bin:\$PATH"
+        if [ "\$(bun --version 2>/dev/null)" != "${bunVersion}" ]; then
+            curl -fsSL https://bun.sh/install | bash -s "bun-v${bunVersion}"
+        fi
+        ${script}
+    """
+}
+
+/**
  * Send a notification to the ntfy instance (never fails the build).
  * Needs the Jenkins secret text credential "cartaya-ci-ntfy-token".
  * Must run inside a node (uses curl).
@@ -144,14 +159,14 @@ pipeline {
                 timeout(time: 5, unit: 'MINUTES') {
                 script {
                     echo "--- Checking Build Environment ---"
-                    sh '''
+                    bunSh('''
                         set +e
-                        node -v && npm -v || echo "Node/npm check failed"
+                        node -v && bun --version || echo "Node/bun check failed"
                         java -version 2>&1 || echo "Java not required for web build"
                         echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-NOT SET}"
                         echo "ANDROID_HOME=${ANDROID_HOME:-NOT SET}"
                         set -e
-                    '''
+                    ''')
                 }
                 }
             }
@@ -166,41 +181,28 @@ pipeline {
             steps {
                 dir('cartayaPos') {
                     script {
-                        echo "--- Installing Dependencies with npm cache ---"
-                        sh '''
-                            CACHE_KEY=$(md5sum package-lock.json | cut -d" " -f1)
-                            CACHE_DIR="$HOME/.npm-cache/node/$CACHE_KEY"
-                            if [ -d "$CACHE_DIR/node_modules" ]; then
-                                echo "Restoring node_modules from cache"
-                                cp -r "$CACHE_DIR/node_modules" ./
-                            else
-                                echo "Cache miss, installing dependencies"
-                                rm -rf node_modules
-                                npm ci
-                                mkdir -p "$CACHE_DIR"
-                                cp -r node_modules "$CACHE_DIR/"
-                            fi
-                        '''
+                        echo "--- Installing Dependencies with bun (cache in ~/.bun/install/cache) ---"
+                        bunSh('bun install --frozen-lockfile')
 
                         echo "--- Building Angular App ---"
                         // Generates the 'www' directory
-                        sh 'npm run build'
+                        bunSh('bun run build')
 
                         echo "--- Uploading Source Maps to Rustrak ---"
                         withCredentials([string(credentialsId: 'SENTRY_AUTH_TOKEN', variable: 'SENTRY_AUTH_TOKEN')]) {
-                            sh '''
+                            bunSh('''
                                 if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
                                     export SENTRY_URL=https://rustrak.tailbc95f3.ts.net
                                     export SENTRY_ORG=rustrak
                                     export SENTRY_PROJECT=4
-                                    npm run sentry:sourcemaps
+                                    bun run sentry:sourcemaps
                                 elif [ "${BRANCH_NAME:-}" = "main" ]; then
                                     echo "SENTRY_AUTH_TOKEN is required on main to upload Sentry source maps."
                                     exit 1
                                 else
                                     echo "Skipping Sentry source map upload because SENTRY_AUTH_TOKEN is not set."
                                 fi
-                            '''
+                            ''')
                         }
                     }
                 }
@@ -208,7 +210,7 @@ pipeline {
             post {
                 success {
                     stash includes: 'cartayaPos/www/**', name: 'web-dist'
-                    stash includes: 'cartayaPos/package.json, cartayaPos/package-lock.json, cartayaPos/capacitor.config.ts', name: 'config-files'
+                    stash includes: 'cartayaPos/package.json, cartayaPos/bun.lock, cartayaPos/bunfig.toml, cartayaPos/capacitor.config.ts', name: 'config-files'
                 }
             }
         }
@@ -268,23 +270,10 @@ EOF
                         }
 
                         // Install dependencies (needed for Capacitor CLI)
-                        sh '''
-                            CACHE_KEY=$(md5sum package-lock.json | cut -d" " -f1)
-                            CACHE_DIR="$HOME/.npm-cache/node-android/$CACHE_KEY"
-                            if [ -d "$CACHE_DIR/node_modules" ]; then
-                                echo "Restoring node_modules from cache"
-                                cp -r "$CACHE_DIR/node_modules" ./
-                            else
-                                echo "Cache miss, installing dependencies"
-                                rm -rf node_modules
-                                npm ci
-                                mkdir -p "$CACHE_DIR"
-                                cp -r node_modules "$CACHE_DIR/"
-                            fi
-                        '''
+                        bunSh('bun install --frozen-lockfile')
 
                         echo "--- Syncing Capacitor Android ---"
-                        sh 'npx cap sync android'
+                        bunSh('bunx cap sync android')
 
                         echo "--- Creating Debug Keystore & Properties ---"
                         dir('android') {
