@@ -5,8 +5,9 @@ Most day-to-day work (build/lint/test) should be run from `cartayaPos/`.
 
 ## Quick Start
 
-- Install deps: `cd cartayaPos && npm ci`
-- Run dev server: `cd cartayaPos && npm run start` (uses `ionic serve --external`)
+- Package manager: Bun 1.4.5 (package manager and script runner only; Node still runs Jest, the Angular CLI, ionic and Capacitor). See `docs/ADR-0002-bun-package-manager.md`. Never mix npm and bun installs.
+- Install deps: `cd cartayaPos && bun install --frozen-lockfile`
+- Run dev server: `cd cartayaPos && bun run start` (uses `ionic serve --external`)
 - Tailscale URL (dev server on port 8100, served from the devcontainer): `https://cartaya-pos-dev.tailbc95f3.ts.net`
   - `http://localhost:8100` is a host-side address and is not reachable from inside the container.
   - To inspect it in a browser, use the `agent-browser` skill.
@@ -20,12 +21,12 @@ Run these from `cartayaPos/` unless stated otherwise.
 
 ### Build
 
-- Production build: `npm run build` (runs `ng build`; outputs to `cartayaPos/www/`)
-- Dev watch build: `npm run watch` (`ng build --watch --configuration development`)
+- Production build: `bun run build` (runs `ng build`; outputs to `cartayaPos/www/`)
+- Dev watch build: `bun run watch` (`ng build --watch --configuration development`)
 
 ### Lint
 
-- Lint (TS + templates): `npm run lint` (runs `ng lint`)
+- Lint (TS + templates): `bun run lint` (runs `ng lint`)
 
 Notes:
 - Lint patterns are configured in `cartayaPos/angular.json` under `architect.lint.options.lintFilePatterns`.
@@ -35,8 +36,9 @@ Notes:
 Jest runs on Node + jsdom (jest-preset-angular); no browser is needed.
 Config: `cartayaPos/jest.config.js`. Setup: `cartayaPos/src/setup-jest.ts` (zone.js, fake-indexeddb, DOM mocks).
 
-- Run all tests: `npm test` (runs `jest`)
-- Run all tests (CI-style): `npm run test:ci` (runs `jest --ci`)
+- **WARNING:** use `bun run test`, never `bun test`. `bun test` starts Bun's own test runner, not Jest.
+- Run all tests: `bun run test` (runs `jest`)
+- Run all tests (CI-style): `bun run test:ci` (runs `jest --ci`)
 - `tsconfig.spec.json` targets es2016 on purpose: native async/await isn't zone-aware, so `fakeAsync`/`tick` can't flush it. Don't raise the target.
 - `setup-jest.ts` must import `zone.js` and `zone.js/testing` before the TestBed is initialized.
 - jsdom has no IndexedDB, `structuredClone` or `fetch`; `setup-jest.ts` provides `fake-indexeddb` and a `structuredClone` polyfill.
@@ -44,17 +46,17 @@ Config: `cartayaPos/jest.config.js`. Setup: `cartayaPos/src/setup-jest.ts` (zone
 #### Run a single spec file
 
 - Single spec file:
-  - `npx jest src/app/core/services/auth.service.spec.ts`
+  - `bunx jest src/app/core/services/auth.service.spec.ts`
 - Match by pattern:
-  - `npx jest language.service`
+  - `bunx jest language.service`
 
 The repo already includes an example script:
-- `npm run test:i18n` (runs `jest language.service`)
+- `bun run test:i18n` (runs `jest language.service`)
 
 #### Run a single test (focused)
 
 Prefer `-t` when you truly need one test:
-- `npx jest -t 'test name'`
+- `bunx jest -t 'test name'`
 - Or temporarily change `describe(...)` → `describe.only(...)` or `it(...)` → `it.only(...)`
 
 Rules of thumb:
@@ -165,8 +167,14 @@ Capacitor config lives in `cartayaPos/capacitor.config.ts`.
 Native projects are in `cartayaPos/android/` and `cartayaPos/ios/`.
 
 Common tasks (if you need them):
-- Sync web build to native: `npx cap sync`
-- Open native IDEs: `npx cap open ios` / `npx cap open android`
+- Sync web build to native: `bunx cap sync`
+- Open native IDEs: `bunx cap open ios` / `bunx cap open android`
+- Re-run `bunx cap sync` after every dependency change: the native files (`android/capacitor.settings.gradle`, `ios/App/CapApp-SPM/Package.swift`) reference `node_modules/.bun/...` paths.
+
+## Worktrees
+
+- Run bun from `cartayaPos/`: `bunfig.toml` is only read from the working directory.
+- In a new worktree run `cd cartayaPos && bun install` (fast, from the shared global store), then `codegraph init -i`.
 
 ## Agent Notes
 

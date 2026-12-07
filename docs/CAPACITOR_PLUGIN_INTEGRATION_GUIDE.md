@@ -22,8 +22,8 @@ Capacitor plugins require synchronization across **three separate environments**
 ```
 ┌─────────────────────────────────────────────────────┐
 │          Web Environment (Angular/React)            │
-│              (npm packages)                          │
-│  ✓ Installed via: npm install @capacitor/plugin    │
+│              (bun packages)                          │
+│  ✓ Installed via: bun add @capacitor/plugin    │
 └────────────────────────┬────────────────────────────┘
                          │
                          ▼
@@ -46,7 +46,7 @@ Capacitor plugins require synchronization across **three separate environments**
 ```
 
 **Common Issues:**
-1. ✗ Plugin installed but `npx cap sync` not run
+1. ✗ Plugin installed but `bunx cap sync` not run
 2. ✗ Sync completed but CocoaPods/Gradle dependencies not installed
 3. ✗ Dependencies installed but Xcode/Android Studio not rebuilt
 4. ✗ Platform configuration missing from `capacitor.config.ts`
@@ -54,20 +54,22 @@ Capacitor plugins require synchronization across **three separate environments**
 
 ## Complete Solution Process
 
+> **Package manager:** this repo uses bun (see `docs/ADR-0002-bun-package-manager.md`). Run every command from `cartayaPos/`. Bun's isolated linker puts packages under `node_modules/.bun/<pkg>@<ver>+<hash>/...`, so the native paths `cap sync` writes into `android/capacitor.settings.gradle` and `ios/App/CapApp-SPM/Package.swift` point there. Older examples below show `../../node_modules/<pkg>` paths. Re-run `bunx cap sync` after every dependency change.
+
 ### Phase 1: Web Environment Setup
 
 #### 1.1 Install the Plugin
 
 ```bash
-npm install @capacitor/plugin-name
+bun add @capacitor/plugin-name
 ```
 
 **Examples:**
 ```bash
-npm install @capacitor/dialog
-npm install @capacitor/device
-npm install @capacitor/geolocation
-npm install @capacitor/camera
+bun add @capacitor/dialog
+bun add @capacitor/device
+bun add @capacitor/geolocation
+bun add @capacitor/camera
 ```
 
 #### 1.2 Update Capacitor Configuration
@@ -124,8 +126,8 @@ async function usePlugin(): Promise<void> {
 Update the platform packages to latest versions:
 
 ```bash
-npx cap update ios
-npx cap update android
+bunx cap update ios
+bunx cap update android
 ```
 
 #### 2.2 Synchronize Plugin to Native Projects
@@ -134,11 +136,11 @@ This critical step copies plugin files to native projects:
 
 ```bash
 # Sync all platforms
-npx cap sync
+bunx cap sync
 
 # Or sync specific platform
-npx cap sync ios
-npx cap sync android
+bunx cap sync ios
+bunx cap sync android
 ```
 
 **What this does:**
@@ -246,10 +248,10 @@ cd ..
 
 ```bash
 # Build web assets
-npm run build
+bun run build
 
 # For development with hot reload (if available)
-npm run watch
+bun run watch
 ```
 
 ## Implementation Pattern: Plugin with Fallback
@@ -313,7 +315,7 @@ cd ../..
 xcodebuild clean -workspace ios/App/App.xcworkspace -scheme App
 
 # Rebuild
-npm run build
+bun run build
 xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug
 ```
 
@@ -327,8 +329,8 @@ xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug
 **Solutions:**
 ```bash
 # Re-sync everything
-npx cap sync ios
-npx cap sync android
+bunx cap sync ios
+bunx cap sync android
 
 # Check platform configurations
 cat capacitor.config.ts
@@ -431,7 +433,7 @@ dir('ios/App') {
 
 #### Step 3: Remove Plugin from Capacitor Runtime Registry (Optional but Recommended)
 
-After `npx cap sync ios`, remove the plugin class from the `packageClassList` in the generated `capacitor.config.json` to prevent registration attempts:
+After `bunx cap sync ios`, remove the plugin class from the `packageClassList` in the generated `capacitor.config.json` to prevent registration attempts:
 
 ```groovy
 echo "--- Removing Thermal Printer from Plugin Registry (Simulator) ---"
@@ -508,14 +510,14 @@ This pattern can be applied to any native plugin with device-only libraries. Sim
 
 Before considering the plugin ready:
 
-- [ ] Plugin installed: `npm list @capacitor/plugin-name`
+- [ ] Plugin installed: `bun pm ls | grep @capacitor/plugin-name`
 - [ ] `capacitor.config.ts` updated with platform settings
-- [ ] `npx cap sync` run successfully
+- [ ] `bunx cap sync` run successfully
 - [ ] iOS: `pod install --repo-update` completed without errors
 - [ ] Android: `./gradlew build` completed without errors
 - [ ] Xcode: Clean build folder and rebuild completed
 - [ ] Android Studio: Clean project and rebuild completed
-- [ ] Web app: `npm run build` successful
+- [ ] Web app: `bun run build` successful
 - [ ] Plugin appears in Podfile (iOS)
 - [ ] Plugin appears in build.gradle (Android)
 - [ ] No UNIMPLEMENTED errors in console
@@ -526,13 +528,13 @@ Before considering the plugin ready:
 
 ```bash
 # Install plugin
-npm install @capacitor/plugin-name
+bun add @capacitor/plugin-name
 
 # Update platforms
-npx cap update
+bunx cap update
 
 # Sync plugins
-npx cap sync
+bunx cap sync
 
 # iOS CocoaPods (host machine)
 cd ios/App && pod install --repo-update && cd ../..
@@ -541,7 +543,7 @@ cd ios/App && pod install --repo-update && cd ../..
 cd android && ./gradlew build && cd ..
 
 # Build web
-npm run build
+bun run build
 
 # Full iOS rebuild
 xcodebuild clean -workspace ios/App/App.xcworkspace -scheme App
@@ -598,7 +600,7 @@ android: {
 Successfully integrating a Capacitor plugin requires:
 
 1. **Web Setup**: Install package, update config, import in code
-2. **Sync**: Run `npx cap sync` to register with native projects
+2. **Sync**: Run `bunx cap sync` to register with native projects
 3. **Install Dependencies**: `pod install` (iOS), `gradle build` (Android)
 4. **Rebuild**: Clean and rebuild native projects
 5. **Test**: Verify on device and web
