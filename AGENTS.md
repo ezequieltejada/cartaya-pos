@@ -10,7 +10,7 @@ Most day-to-day work (build/lint/test) should be run from `cartayaPos/`.
 - Run dev server: `cd cartayaPos && bun run start` (uses `ionic serve --external`)
 - Tailscale URL (dev server on port 8100, served from the devcontainer): `https://cartaya-pos-dev.tailbc95f3.ts.net`
   - `http://localhost:8100` is a host-side address and is not reachable from inside the container.
-  - To inspect it in a browser, use the `agent-browser` skill.
+  - To inspect it in a browser, use Orca's built-in browser (see "Browser checks" below).
 - Local backend API (Tailscale): `https://cartaya-api-dev.tailbc95f3.ts.net`
   - `cartayaPos/src/environments/environment.ts` (`apiUrl`) points to it for local development.
   - `environment.prod.ts` is unchanged and keeps pointing to production.
@@ -66,6 +66,18 @@ Rules of thumb:
 ### E2E tests
 
 No e2e runner is configured in this repo (no Cypress/Playwright config detected).
+
+### Browser checks (Orca)
+
+Agents use only Orca's built-in browser (run `orca skills get orca-cli` for the full command reference). Always open the Tailscale URL, never `localhost`:
+
+- Open a tab: `orca tab create --url https://cartaya-pos-dev.tailbc95f3.ts.net --json` (note the `browserPageId`)
+- Inspect: `orca snapshot --page <id> --interactive`, `orca console --page <id>`, `orca network --page <id>`
+- Act: `orca click --page <id> --element <ref>`, `orca fill --page <id> --element <ref> --value <text>`
+- Capture: `orca screenshot --page <id>`
+- Close your tab when done (`orca tab close`).
+
+Cross-part dev connections (POS, webapp, API) use only full Tailscale MagicDNS URLs: api `https://cartaya-api-dev.tailbc95f3.ts.net`, pos `https://cartaya-pos-dev.tailbc95f3.ts.net`, webapp `https://cartaya-webapp-dev.tailbc95f3.ts.net`.
 
 ## Project Layout
 

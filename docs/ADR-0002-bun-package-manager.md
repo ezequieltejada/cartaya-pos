@@ -24,7 +24,7 @@ We work in many git worktrees at once (`.claude/worktrees/`). With npm, every wo
    - Install with `bun install --frozen-lockfile`, keyed on `bun.lock`.
    - Cache bun's package cache rather than copying `node_modules`, because `cp -r` follows symlinks and breaks the isolated layout.
    - Publish Release is unchanged.
-9. **Devcontainer:** bun is installed at container creation. The global npm tools (agent-browser, codegraph) stay on npm.
+9. **Devcontainer:** bun is installed at container creation. The global npm tools (codegraph) stay on npm.
 
 ## Consequences
 - A new worktree needs `cd cartayaPos && bun install` (fast, from the shared store), then `codegraph init -i`.

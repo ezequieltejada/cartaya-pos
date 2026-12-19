@@ -21,10 +21,9 @@
 		"--device=/dev/net/tun"
 	],
 
-	// Joins the tailnet and serves the dev server (port 8100) over HTTPS, then
-	// points agent-browser at the host's Chromium (CDP) and registers its MCP server,
+	// Joins the tailnet and serves the dev server (port 8100) over HTTPS,
 	// then installs CodeGraph, builds/syncs its index and registers its MCP server.
-	"postStartCommand": "bash .devcontainer/start-tailscale.sh; bash .devcontainer/setup-agent-browser.sh; bash .devcontainer/setup-codegraph.sh",
+	"postStartCommand": "bash .devcontainer/start-tailscale.sh; bash .devcontainer/setup-codegraph.sh",
 
 	"shutdownAction": "stopContainer",
 
