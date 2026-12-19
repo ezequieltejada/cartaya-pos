@@ -49,7 +49,13 @@ else
   "$CG" init -y >/dev/null 2>&1 && log "Index built." || log "Init failed; run 'codegraph init' manually."
 fi
 
-# 4. MCP server: use the repo's .mcp.json if it registers codegraph; otherwise register it for this user.
+# 4. Git hooks: sync the index in the background after pull/merge, branch switch and rebase.
+#    core.hooksPath lives in the shared .git/config, so worktrees get it too.
+if [[ -z "$(git config --local core.hooksPath 2>/dev/null)" ]]; then
+  git config --local core.hooksPath scripts/git-hooks && log "Git hooks enabled (scripts/git-hooks)."
+fi
+
+# 5. MCP server: use the repo's .mcp.json if it registers codegraph; otherwise register it for this user.
 if grep -q '"codegraph"' .mcp.json 2>/dev/null; then
   log "MCP server registered by the repo's .mcp.json."
 elif command -v claude >/dev/null 2>&1; then

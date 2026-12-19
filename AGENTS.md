@@ -186,7 +186,13 @@ Common tasks (if you need them):
 ## Worktrees
 
 - Run bun from `cartayaPos/`: `bunfig.toml` is only read from the working directory.
-- In a new worktree run `cd cartayaPos && bun install` (fast, from the shared global store), then `codegraph init -i`.
+- In a new worktree run `cd cartayaPos && bun install` (fast, from the shared global store), then `codegraph init -y`.
+
+## CodeGraph
+
+- Index lives in `.codegraph/` (git-ignored); the MCP server `codegraph` is registered for Claude by `.devcontainer/setup-codegraph.sh`.
+- Init: `codegraph init -y`. Full re-index: `codegraph index`. Incremental update: `codegraph sync`. Check: `codegraph status`.
+- Git hooks in `scripts/git-hooks/` (`core.hooksPath`, set by the setup script; otherwise run `git config core.hooksPath scripts/git-hooks`) run `codegraph sync` in the background after pull/merge, branch switch and rebase. They never block or fail git.
 
 ## Agent Notes
 
