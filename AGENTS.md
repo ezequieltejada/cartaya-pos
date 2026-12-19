@@ -194,6 +194,12 @@ Common tasks (if you need them):
 - Init: `codegraph init -y`. Full re-index: `codegraph index`. Incremental update: `codegraph sync`. Check: `codegraph status`.
 - Git hooks in `scripts/git-hooks/` (`core.hooksPath`, set by the setup script; otherwise run `git config core.hooksPath scripts/git-hooks`) run `codegraph sync` in the background after pull/merge, branch switch and rebase. They never block or fail git.
 
+## API contract
+
+- `cartayaPos/contract/openapi.json` is cartaya-api's OpenAPI spec pinned at the sha in `contract/contract.lock.json`; `contract/pos-endpoints.json` lists the endpoints pos calls.
+- After an api contract change run `cd cartayaPos && bun run contract:update -- <api-sha-or-main>` (needs `gh` or `GITHUB_TOKEN`), commit the result, then fix `pos-endpoints.json`/the app if `contract:check` fails.
+- `bun run contract:check` (offline; Jenkins stage "Contract Check") fails if the spec doesn't match the lock, pos calls an endpoint missing from the spec, or the code calls an undeclared path. `knownGaps` lists calls the api doesn't have yet.
+
 ## Agent Notes
 
 - No Cursor rules found (`.cursorrules` or `.cursor/rules/`).

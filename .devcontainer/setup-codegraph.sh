@@ -4,7 +4,7 @@
 # Idempotent: safe to run on every container start. Never fails the container start.
 set -uo pipefail
 
-VERSION="1.6.0"
+VERSION="1.6.7"
 PKG="@colbymchenry/codegraph@${VERSION}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 

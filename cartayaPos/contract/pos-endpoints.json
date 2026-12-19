@@ -1,0 +1,29 @@
+{
+  "$comment": "Endpoints the POS app calls. `bun run contract:check` verifies each exists in contract/openapi.json and that src/app calls nothing undeclared.",
+  "endpoints": [
+    { "method": "POST", "path": "/api/auth/sign-in/email" },
+    { "method": "POST", "path": "/api/auth/sign-out" },
+    { "method": "GET", "path": "/api/auth/get-session" },
+    { "method": "GET", "path": "/api/tenants" },
+    { "method": "GET", "path": "/api/tenants/by-slug/{slug}" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/categories" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/products" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/products/{productId}/modifiers" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/products/{productId}/pictures" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/products/{productId}/prices/{priceId}" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/pos" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/pos/{posId}/orders" },
+    { "method": "POST", "path": "/api/tenants/{tenantId}/pos/{posId}/orders" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/settings" },
+    { "method": "GET", "path": "/api/users/me/settings" },
+    { "method": "PATCH", "path": "/api/users/me/settings" },
+    { "method": "GET", "path": "/media/pictures/{filename}" }
+  ],
+  "knownGaps": [
+    {
+      "method": "POST",
+      "path": "/api/auth/refresh-token",
+      "reason": "called by AuthService.refreshAccessToken but absent from the api contract"
+    }
+  ]
+}
