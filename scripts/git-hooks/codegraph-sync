@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Keeps the CodeGraph index in sync after git changes the working tree.
+# Installed as post-merge, post-checkout and post-rewrite (symlinks to this file).
+# Runs in the background and never fails git.
+hook="$(basename "$0")"
+
+# post-checkout args: <old> <new> <flag>; flag 1 = branch switch (0 = file checkout).
+if [ "$hook" = "post-checkout" ] && [ "${3:-}" != "1" ]; then
+  exit 0
+fi
+
+command -v codegraph >/dev/null 2>&1 || exit 0
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ -f "$root/.codegraph/codegraph.db" ] || exit 0
+
+( cd "$root" && nohup codegraph sync --quiet >/dev/null 2>&1 & ) >/dev/null 2>&1
+exit 0
