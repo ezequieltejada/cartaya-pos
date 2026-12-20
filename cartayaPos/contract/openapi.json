@@ -9407,6 +9407,13 @@
                       "statusCode": 400
                     }
                   },
+                  "INVALID_REQUEST": {
+                    "value": {
+                      "code": "INVALID_REQUEST",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  },
                   "VALIDATION_ERROR": {
                     "value": {
                       "code": "VALIDATION_ERROR",
@@ -9420,7 +9427,7 @@
                 }
               }
             },
-            "description": "Bad request or validation error. Codes: VALIDATION_ERROR, INVALID_FILE_TYPE."
+            "description": "Bad request or validation error. Codes: VALIDATION_ERROR, INVALID_FILE_TYPE, INVALID_REQUEST."
           },
           "401": {
             "content": {
