@@ -80,6 +80,7 @@
     "HANDLE_INVALID_FORMAT": "Els identificadors fan servir de 3 a 40 lletres minúscules, xifres i guions simples.",
     "HANDLE_NOT_FOUND": "No hi ha cap negoci amb aquest identificador o no n'ets membre.",
     "EMPTY": "El teu compte encara no està vinculat a cap negoci.",
+    "EMPTY_HINT": "Demana al propietari del negoci que t'hi convidi i torna-ho a provar.",
     "RETRY": "Torna-ho a provar",
     "REVOKED": "El teu accés a {{name}} ha estat revocat.",
     "LOGOUT": "Tanca la sessió",
@@ -184,6 +185,7 @@
     "CLEAR_SELECTION": "Netejar Selecció"
   },
   "CART": {
+    "OPEN": "Obrir cistella",
     "TITLE": "Resum de la Comanda"
   },
   "ORDER_QUEUE": {

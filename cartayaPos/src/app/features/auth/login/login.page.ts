@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { BusinessContextService } from '../../../core/services/business-context.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { TenantService } from '../../../core/services/tenant.service';
+import { LanguageSwitcherComponent } from '../../../shared/components/language-switcher/language-switcher.component';
 import { apiErrorKey, parseApiError } from '../../../core/utils/api-error';
 
 @Component({
@@ -23,6 +24,7 @@ import { apiErrorKey, parseApiError } from '../../../core/utils/api-error';
     IonButton,
     IonSpinner,
     IonToggle,
+    LanguageSwitcherComponent,
   ],
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],

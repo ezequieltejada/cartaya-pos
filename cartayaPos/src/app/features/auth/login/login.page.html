@@ -5,6 +5,9 @@
     </section>
 
     <section class="login__panel">
+      <div class="login__language">
+        <app-language-switcher></app-language-switcher>
+      </div>
       <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login__form" novalidate>
         <header class="login__header">
           <h1 class="type-display">{{ 'AUTH.LOGIN.CARD_TITLE' | translate }}</h1>

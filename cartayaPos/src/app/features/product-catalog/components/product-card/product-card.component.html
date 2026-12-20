@@ -1,4 +1,4 @@
-<ion-card (click)="onTap()">
+<ion-card button type="button" (click)="onTap()">
   @if (imageUrl()) {
     <ion-img [src]="imageUrl()" loading="lazy" (ionError)="onImageError()"></ion-img>
   } @else {
