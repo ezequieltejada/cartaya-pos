@@ -117,6 +117,31 @@ describe('OrderService', () => {
     });
   });
 
+  describe('repriceItems()', () => {
+    it('should apply the current product price to cart lines and recalculate subtotals', () => {
+      storageService.set.mockReturnValue(Promise.resolve());
+      service.addConfiguredProduct(mockProduct, []);
+      service.setItemQuantity(service.orderItems()[0].id as string, 2);
+
+      service.repriceItems([
+        { ...mockProduct, defaultPrice: { ...mockProduct.defaultPrice!, amount: 15 } },
+      ]);
+
+      const item = service.orderItems()[0];
+      expect(item.basePrice).toBe(15);
+      expect(item.subtotal).toBe(30);
+    });
+
+    it('should leave lines of products without a current price untouched', () => {
+      storageService.set.mockReturnValue(Promise.resolve());
+      service.addConfiguredProduct(mockProduct, []);
+
+      service.repriceItems([]);
+
+      expect(service.orderItems()[0].basePrice).toBe(12.99);
+    });
+  });
+
   // ===== addConfiguredProduct() Tests =====
 
   describe('addConfiguredProduct()', () => {

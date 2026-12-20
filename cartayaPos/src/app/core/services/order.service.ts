@@ -211,6 +211,26 @@ export class OrderService {
   }
 
   /**
+   * Re-applies current catalog prices to the cart lines (after a price
+   * change was detected) and recalculates their subtotals.
+   * Lines whose product has no current price are left untouched.
+   */
+  repriceItems(products: Product[]): void {
+    const prices = new Map(products.map((p) => [p.id, p.defaultPrice?.amount]));
+    const updated = this.orderItems().map((item) => {
+      const amount = prices.get(item.productId);
+      if (amount === undefined || amount === item.basePrice) return item;
+      return {
+        ...item,
+        basePrice: amount,
+        subtotal: this.calculateSubtotal(amount, item.modifiers) * item.quantity,
+      };
+    });
+    this.orderItems.set(updated);
+    this.saveOrderToStorage();
+  }
+
+  /**
    * Removes an item from the current order by its ID
    * @param itemId The ID of the item to remove
    */

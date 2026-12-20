@@ -100,7 +100,7 @@ describe('OrderSummaryComponent', () => {
 
     mockOrderService = createSpyObj(
       'OrderService',
-      ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'updateItemModifiers', 'clearOrder', 'submitOrder'],
+      ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'updateItemModifiers', 'clearOrder', 'submitOrder', 'repriceItems'],
       {
         orderItems: orderItemsSig,
         orderTotal: orderTotalSig,
@@ -371,6 +371,15 @@ describe('OrderSummaryComponent', () => {
 
         expect(mockProductService.fetchProductsWithPrices).toHaveBeenCalledWith('tenant-1', true);
         expect(mockSettingsService.loadTenantSettings).toHaveBeenCalledWith('tenant-1');
+      });
+
+      it('should reprice the cart with the refreshed prices on TOTAL_MISMATCH', async () => {
+        const fresh = [{ id: 'prod-1', defaultPrice: { id: 'p', amount: 4.25, currency: 'EUR' } }];
+        mockProductService.fetchProductsWithPrices.mockReturnValue(of(fresh as any));
+
+        await submitFailingWith(422, { code: 'TOTAL_MISMATCH' });
+
+        expect(mockOrderService.repriceItems).toHaveBeenCalledWith(fresh);
       });
 
       it('should remove the rejected cart line using the productId param', async () => {

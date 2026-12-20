@@ -63,7 +63,8 @@ export class ProductService {
 
   private readonly API_URL = `${environment.apiUrl}/api`;
   private readonly CACHE_TTL = 15 * 60 * 1000; // 15 minutes
-  private readonly PRICE_CACHE_TTL = 30 * 60 * 1000; // 30 minutes (aggressive caching)
+  // Offline fallback only: prices are always refetched when online (see fetchProductsWithPrices)
+  private readonly PRICE_CACHE_TTL = 30 * 60 * 1000;
 
   // Writable signals
   readonly products = signal<Product[]>([]);
@@ -521,7 +522,7 @@ export class ProductService {
    * 2. Batch fetch prices for all products in parallel
    * 3. Batch fetch pictures for all products in parallel
    * 4. Merge prices and pictures with products
-   * 5. Cache prices aggressively for future use
+   * 5. Always refetch prices (they change in place); cache them as offline fallback
    * 6. Preload images to IndexedDB for offline availability
    * This approach solves the N+1 problem by batching requests
    * @param tenantId - Optional tenant ID (uses current tenant if not provided)
@@ -563,46 +564,27 @@ export class ProductService {
           return of(productsWithPictures);
         }
 
-        // Fetch prices in batch
+        // Prices are edited in place (same priceId, new amount), so a cached
+        // amount can never be trusted to be current: always refetch them and
+        // keep the cache only as an offline fallback for failed requests.
         return from(this.getPriceCache(activeTenantId)).pipe(
           switchMap((priceCache) => {
-            // Check which prices are already cached
             const cachedPrices: Record<string, { id: string; amount: number; currency: string }> = priceCache?.prices || {};
-            const uncachedPriceMap = new Map<string, string>();
 
-            productPriceMap.forEach((priceId, productId) => {
-              if (!cachedPrices[priceId]) {
-                uncachedPriceMap.set(productId, priceId);
-              }
-            });
-
-            // If all prices are cached, use them
-            if (uncachedPriceMap.size === 0) {
-              const mergedProducts = this.mergeProductsWithPrices(productsWithPictures, cachedPrices);
-              this.isLoading.set(false);
-              return of(mergedProducts);
-            }
-
-            // Fetch missing prices and merge with cached prices
-            return this.fetchPricesBatch(activeTenantId, uncachedPriceMap).pipe(
-              tap(async (fetchedPrices) => {
-                // Combine cached and newly fetched prices
-                const allPrices = { ...cachedPrices, ...fetchedPrices };
-                // Cache the new prices
-                await this.setPriceCache(activeTenantId, allPrices);
+            return this.fetchPricesBatch(activeTenantId, productPriceMap).pipe(
+              map((fetchedPrices) => ({ ...cachedPrices, ...fetchedPrices })),
+              tap((allPrices) => {
+                void this.setPriceCache(activeTenantId, allPrices);
               }),
-              map((fetchedPrices) => {
-                const allPrices = { ...cachedPrices, ...fetchedPrices };
-                return this.mergeProductsWithPrices(productsWithPictures, allPrices);
-              }),
+              map((allPrices) => this.mergeProductsWithPrices(productsWithPictures, allPrices)),
               tap(() => {
                 this.isLoading.set(false);
               }),
               catchError((error) => {
                 this.log.error('Failed to fetch prices', error);
                 this.isLoading.set(false);
-                // Return products with pictures but without prices on error
-                return of(productsWithPictures);
+                // Fall back to whatever prices were cached
+                return of(this.mergeProductsWithPrices(productsWithPictures, cachedPrices));
               })
             );
           })
