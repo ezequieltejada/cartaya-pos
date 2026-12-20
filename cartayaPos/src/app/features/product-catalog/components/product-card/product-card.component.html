@@ -1,4 +1,4 @@
-<ion-card (click)="onTap()" [class.sold-out]="stockStatus === 'out'" [attr.aria-disabled]="stockStatus === 'out' ? true : null">
+<ion-card button type="button" (click)="onTap()" [class.sold-out]="stockStatus === 'out'" [attr.aria-disabled]="stockStatus === 'out' ? true : null">
   @if (imageUrl()) {
     <ion-img [src]="imageUrl()" loading="lazy" (ionError)="onImageError()"></ion-img>
   } @else {

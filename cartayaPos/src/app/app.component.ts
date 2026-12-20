@@ -30,7 +30,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private platform = inject(Platform);
   private menuController = inject(MenuController);
   private storageService = inject(StorageService);
-  private authService = inject(AuthService);
+  protected readonly authService = inject(AuthService);
   private languageService = inject(LanguageService);
   private tenantService = inject(TenantService);
   private posService = inject(PosService);

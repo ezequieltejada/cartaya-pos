@@ -35,6 +35,7 @@ import { Printer } from '../../services/printer';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ProductCardComponent } from './components/product-card/product-card.component';
 import { NotificationService } from '../../core/services/notification.service';
+import { OfflineOrderWarningComponent } from '../../shared/components/offline-order-warning/offline-order-warning.component';
 
 /**
  * ProductCatalogPage Component
@@ -63,6 +64,7 @@ import { NotificationService } from '../../core/services/notification.service';
     CommonModule,
     FormsModule,
     ScrollingModule,
+    OfflineOrderWarningComponent,
     TranslateModule,
     IonContent,
     IonButton,
@@ -148,13 +150,16 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
    * Transforms categories to include product count and sorts alphabetically
    */
   categoriesWithCount = computed(() => {
-    return this.categoryService.sortedCategories().map((category) => ({
-      id: category.id,
-      name: category.name,
-      productCount: this.productService.products().filter(
-        (p) => p.category?.categoryId === category.id
-      ).length,
-    }));
+    const products = this.productService.products();
+    return this.categoryService
+      .sortedCategories()
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+        productCount: products.filter((p) => p.category?.categoryId === category.id).length,
+      }))
+      // Empty categories are noise for the cashier
+      .filter((category) => category.productCount > 0);
   });
 
   searchQuery = '';

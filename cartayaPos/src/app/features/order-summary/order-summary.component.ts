@@ -22,6 +22,8 @@ import { TenantService } from '../../core/services/tenant.service';
 import { apiErrorKey, parseApiError, translateLoadError, withStockProductName } from '../../core/utils/api-error';
 import { isOffendingLine } from '../../core/utils/offending-lines';
 import { Printer } from '../../services/printer';
+import { OfflineOrderWarningComponent } from '../../shared/components/offline-order-warning/offline-order-warning.component';
+import { NetworkService } from '../../core/services/network.service';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { NotificationService } from '../../core/services/notification.service';
 
@@ -38,6 +40,7 @@ import { NotificationService } from '../../core/services/notification.service';
   imports: [
     CommonModule,
     MoneyPipe,
+    OfflineOrderWarningComponent,
     TranslateModule,
     IonButton,
     IonIcon,
@@ -58,6 +61,7 @@ export class OrderSummaryComponent {
   private notifications = inject(NotificationService);
   private alertController = inject(AlertController);
   private translate = inject(TranslateService);
+  private network = inject(NetworkService);
 
   // Expose Math.abs for template use
   Math = Math;
@@ -172,7 +176,10 @@ export class OrderSummaryComponent {
       })
       .join('\n');
 
-    const message = `${this.translate.instant('ORDER_SUMMARY.ITEMS_LABEL')}:\n${itemsText}\n\n${this.translate.instant('ORDER_SUMMARY.TOTAL')}: ${this.moneyService.format(this.orderTotal())}`;
+    let message = `${this.translate.instant('ORDER_SUMMARY.ITEMS_LABEL')}:\n${itemsText}\n\n${this.translate.instant('ORDER_SUMMARY.TOTAL')}: ${this.moneyService.format(this.orderTotal())}`;
+    if (!this.network.isOnline() || !this.network.apiReachable()) {
+      message += `\n\n⚠ ${this.translate.instant('ORDER_SUMMARY.OFFLINE_WARNING.TITLE')} ${this.translate.instant('ORDER_SUMMARY.OFFLINE_WARNING.MESSAGE')}`;
+    }
 
     try {
       const accepted = await this.confirm({

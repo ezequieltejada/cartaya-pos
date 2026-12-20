@@ -24,11 +24,13 @@
     </div>
 
     <!-- Loading Indicator -->
-    <ion-loading
-      [isOpen]="isLoading()"
-      [message]="'COMMON.LOADING.MESSAGE' | translate"
-      [backdropDismiss]="false"
-      aria-live="polite">
-    </ion-loading>
+    @if (isLoading()) {
+      <ion-loading
+        [isOpen]="true"
+        [message]="'COMMON.LOADING.MESSAGE' | translate"
+        [backdropDismiss]="false"
+        aria-live="polite">
+      </ion-loading>
+    }
   </form>
 </ng-container>

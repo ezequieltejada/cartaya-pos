@@ -8,22 +8,38 @@
       <div class="biz__inner">
         <h1 class="biz__title type-display">{{ 'BUSINESS_SELECTION.TITLE' | translate }}</h1>
 
-        @if (isLoading()) {
+        @if (revokedName() !== null && !isLoading() && tenants().length === 0) {
+          <div class="biz__state" role="alert">
+            <p class="type-body">
+              {{ 'BUSINESS_SELECTION.REVOKED' | translate: { name: revokedName() } }}
+            </p>
+            <ion-button fill="outline" (click)="retry()">
+              {{ 'BUSINESS_SELECTION.RETRY' | translate }}
+            </ion-button>
+            <ion-button fill="clear" (click)="logout()">
+              {{ 'BUSINESS_SELECTION.LOGOUT' | translate }}
+            </ion-button>
+          </div>
+        } @else if (isLoading()) {
           <div class="biz__state" role="status">
             <ion-spinner></ion-spinner>
           </div>
         } @else if (loadErrorKey(); as errorKey) {
           <div class="biz__state" role="alert">
             <p class="type-body">{{ errorKey | translate }}</p>
-            <ion-button fill="outline" (click)="load()">
+            <ion-button fill="outline" (click)="retry()">
               {{ 'BUSINESS_SELECTION.RETRY' | translate }}
             </ion-button>
           </div>
         } @else if (tenants().length === 0) {
           <div class="biz__state">
             <p class="type-body">{{ 'BUSINESS_SELECTION.EMPTY' | translate }}</p>
-            <ion-button fill="outline" (click)="load()">
+            <p class="type-body-sm biz__muted">{{ 'BUSINESS_SELECTION.EMPTY_HINT' | translate }}</p>
+            <ion-button fill="outline" (click)="retry()">
               {{ 'BUSINESS_SELECTION.RETRY' | translate }}
+            </ion-button>
+            <ion-button fill="clear" (click)="logout()">
+              {{ 'BUSINESS_SELECTION.LOGOUT' | translate }}
             </ion-button>
           </div>
         } @else {

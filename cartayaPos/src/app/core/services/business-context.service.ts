@@ -1,4 +1,4 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 
 import { Tenant } from '../models/tenant.model';
 import { OrderService } from './order.service';
@@ -19,6 +19,10 @@ export class BusinessContextService {
   private readonly posService = inject(PosService);
   private readonly orderService = inject(OrderService);
 
+  private readonly _revokedBusinessName = signal<string | null>(null);
+  /** Name of the business the user was removed from (null = none); shown on business selection. */
+  readonly revokedBusinessName = this._revokedBusinessName.asReadonly();
+
   readonly hasMultipleBusinesses = computed(() => this.tenantService.userTenants().length > 1);
 
   async selectBusiness(tenant: Tenant): Promise<void> {
@@ -27,6 +31,17 @@ export class BusinessContextService {
       await this.clearBusinessState();
     }
     await this.tenantService.selectTenant(tenant);
+    this._revokedBusinessName.set(null);
+  }
+
+  /** Drops the selection because the user lost access to it, remembering its name to explain why. */
+  async clearRevokedBusiness(name: string): Promise<void> {
+    await this.clearBusiness();
+    this._revokedBusinessName.set(name);
+  }
+
+  dismissRevokedNotice(): void {
+    this._revokedBusinessName.set(null);
   }
 
   async clearBusiness(): Promise<void> {
@@ -52,7 +67,8 @@ export class BusinessContextService {
       if (fresh) {
         await this.tenantService.selectTenant(fresh);
       } else {
-        await this.clearBusiness();
+        const stored = this.tenantService.getSelectedTenant();
+        await this.clearRevokedBusiness(stored?.name ?? '');
       }
     } else if (tenants.length === 1) {
       await this.selectBusiness(tenants[0]);

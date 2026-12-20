@@ -80,7 +80,10 @@
     "HANDLE_INVALID_FORMAT": "Los identificadores usan de 3 a 40 letras minúsculas, números y guiones simples.",
     "HANDLE_NOT_FOUND": "No hay ningún negocio con ese identificador o no eres miembro.",
     "EMPTY": "Tu cuenta aún no está vinculada a ningún negocio.",
+    "EMPTY_HINT": "Pide al dueño del negocio que te invite y vuelve a intentarlo.",
     "RETRY": "Reintentar",
+    "REVOKED": "Tu acceso a {{name}} fue revocado.",
+    "LOGOUT": "Cerrar sesión",
     "CHANGE_BUSINESS": "Cambiar de negocio",
     "ROLE_OWNER": "Propietario",
     "ROLE_EMPLOYEE": "Empleado"
@@ -155,6 +158,10 @@
       "TITLE": "Pedido no enviado",
       "NOT_ASSIGNED": "No estás asignado a este punto de venta, por lo que el pedido no se envió. Pide al propietario que te asigne o elige otro punto de venta.",
       "POS_NOT_FOUND": "Este punto de venta ya no existe. Elige otro; tu carrito se ha conservado."
+    },
+    "OFFLINE_WARNING": {
+      "TITLE": "Sin conexión: no se puede verificar el stock.",
+      "MESSAGE": "El pedido puede ser rechazado cuando vuelva la conexión."
     }
   },
   "SETTINGS": {
@@ -181,6 +188,7 @@
     "CLEAR_SELECTION": "Limpiar Selección"
   },
   "CART": {
+    "OPEN": "Abrir carrito",
     "TITLE": "Resumen del Pedido"
   },
   "ORDER_QUEUE": {
@@ -239,7 +247,11 @@
     "RETRY_BUTTON": "Reintentar",
     "EMPTY_MESSAGE": "No hay pedidos en las últimas 24 horas",
     "ORDER_PREFIX": "Pedido #",
-    "STATUS": { "RECEIVED": "Recibido", "COMPLETED": "Completado", "UNKNOWN": "Otro" },
+    "STATUS": {
+      "RECEIVED": "Recibido",
+      "COMPLETED": "Completado",
+      "UNKNOWN": "Otro"
+    },
     "ERROR_MISSING_INFO": "Falta información del inquilino o PdV",
     "ERROR_LOAD_FAILED": "Error al cargar el historial de pedidos"
   },

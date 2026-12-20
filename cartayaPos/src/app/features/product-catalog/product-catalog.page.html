@@ -10,6 +10,8 @@
 </app-page-header>
 
 <ion-content id="product-catalog-content">
+  <app-offline-order-warning></app-offline-order-warning>
+
   <!-- Category Filter -->
   <nav
     *ngIf="categoriesWithCount().length > 0"
@@ -33,7 +35,7 @@
       [attr.aria-pressed]="selectedCategoryId === category.id"
       (click)="selectCategory(category.id, $event)"
     >
-      {{ category.name }}<ng-container *ngIf="category.productCount === 0"> · {{ 'PRODUCT_GRID.EMPTY_CATEGORY' | translate }}</ng-container>
+      {{ category.name }}
     </button>
   </nav>
 
@@ -99,8 +101,8 @@
 
   <!-- FAB Button for Cart (Fixed at end/bottom) -->
   <ion-fab *ngIf="itemCount() > 0" vertical="bottom" horizontal="end" slot="fixed" class="cart-fab-container">
-    <ion-fab-button (click)="navigateToCart()" class="cart-fab">
-      <ion-icon name="cart-outline"></ion-icon>
+    <ion-fab-button (click)="navigateToCart()" class="cart-fab" [attr.aria-label]="'CART.OPEN' | translate">
+      <ion-icon name="cart-outline" aria-hidden="true"></ion-icon>
     </ion-fab-button>
     <ion-badge class="cart-badge" color="danger">
       {{ itemCount() }}

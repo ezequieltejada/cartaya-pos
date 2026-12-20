@@ -80,7 +80,10 @@
     "HANDLE_INVALID_FORMAT": "Handles use 3–40 lowercase letters, digits and single hyphens.",
     "HANDLE_NOT_FOUND": "No business with that handle, or you're not a member of it.",
     "EMPTY": "Your account isn't linked to any business yet.",
+    "EMPTY_HINT": "Ask the business owner to invite you, then retry.",
     "RETRY": "Retry",
+    "REVOKED": "Your access to {{name}} was revoked.",
+    "LOGOUT": "Log out",
     "CHANGE_BUSINESS": "Change business",
     "ROLE_OWNER": "Owner",
     "ROLE_EMPLOYEE": "Employee"
@@ -155,6 +158,10 @@
       "TITLE": "Order not sent",
       "NOT_ASSIGNED": "You are not assigned to this PoS, so the order was not sent. Ask the owner to assign you to it or choose another PoS.",
       "POS_NOT_FOUND": "This PoS no longer exists. Please choose another PoS; your cart has been kept."
+    },
+    "OFFLINE_WARNING": {
+      "TITLE": "Offline: stock can't be verified.",
+      "MESSAGE": "The order may be rejected when the connection comes back."
     }
   },
   "SETTINGS": {
@@ -206,6 +213,7 @@
     "LOGOUT": "Logout"
   },
   "CART": {
+    "OPEN": "Open cart",
     "TITLE": "Order Summary"
   },
   "ORDER_QUEUE": {
@@ -264,7 +272,11 @@
     "RETRY_BUTTON": "Retry",
     "EMPTY_MESSAGE": "No orders in the last 24 hours",
     "ORDER_PREFIX": "Order #",
-    "STATUS": { "RECEIVED": "Received", "COMPLETED": "Completed", "UNKNOWN": "Other" },
+    "STATUS": {
+      "RECEIVED": "Received",
+      "COMPLETED": "Completed",
+      "UNKNOWN": "Other"
+    },
     "ERROR_MISSING_INFO": "Tenant or POS information is missing",
     "ERROR_LOAD_FAILED": "Failed to load order history"
   },

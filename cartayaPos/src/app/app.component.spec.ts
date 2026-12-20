@@ -57,7 +57,7 @@ describe('AppComponent', () => {
     authService = createSpyObj(
       'AuthService',
       ['loadTokensFromStorage', 'checkSession', 'logout'],
-      { sessionChecked: signal(false) }
+      { sessionChecked: signal(false), isAuthenticated: signal(true) }
     );
     authService.loadTokensFromStorage.mockResolvedValue(undefined);
     authService.checkSession.mockReturnValue(of(null));
