@@ -352,6 +352,9 @@
             "items": {
               "additionalProperties": {},
               "properties": {
+                "lineTotalCents": {
+                  "type": "number"
+                },
                 "modifiers": {
                   "items": {
                     "additionalProperties": {},
@@ -364,12 +367,16 @@
                       },
                       "priceDeltaCents": {
                         "type": "number"
+                      },
+                      "quantity": {
+                        "type": "number"
                       }
                     },
                     "required": [
                       "modifierId",
                       "name",
-                      "priceDeltaCents"
+                      "priceDeltaCents",
+                      "quantity"
                     ],
                     "type": "object"
                   },
@@ -400,6 +407,7 @@
                 "quantity",
                 "notes",
                 "priceCentsSnapshot",
+                "lineTotalCents",
                 "modifiers"
               ],
               "type": "object"
@@ -454,12 +462,16 @@
                       "priceDelta": {
                         "description": "Decimal amount, e.g. 4.5",
                         "type": "number"
+                      },
+                      "quantity": {
+                        "type": "number"
                       }
                     },
                     "required": [
                       "modifierId",
                       "name",
-                      "priceDelta"
+                      "priceDelta",
+                      "quantity"
                     ],
                     "type": "object"
                   },
@@ -471,6 +483,9 @@
                 },
                 "lineTotal": {
                   "description": "Decimal amount, e.g. 4.5",
+                  "type": "number"
+                },
+                "lineTotalCents": {
                   "type": "number"
                 },
                 "name": {
@@ -496,7 +511,8 @@
                 "quantity",
                 "basePrice",
                 "appliedModifiers",
-                "lineTotal"
+                "lineTotal",
+                "lineTotalCents"
               ],
               "type": "object"
             },
@@ -7672,7 +7688,7 @@
             }
           },
           {
-            "description": "Filter by active flag.",
+            "description": "Availability: false lists the products that are not available. Deleted products are never listed.",
             "in": "query",
             "name": "active",
             "required": false,
@@ -7828,7 +7844,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "List products (active only unless active=false)",
+        "summary": "List products (active only unless active=false; deleted products are never listed)",
         "tags": [
           "Products"
         ]
@@ -8548,7 +8564,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Soft-delete a product (Owner only)",
+        "summary": "Delete a product (Owner only; soft delete: it leaves every list, cannot be re-enabled, and a repeat delete is 404)",
         "tags": [
           "Products"
         ]
@@ -8669,7 +8685,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Get a product",
+        "summary": "Get a product (a deleted product is not found)",
         "tags": [
           "Products"
         ]
@@ -8956,7 +8972,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Update a product (Owner only)",
+        "summary": "Update a product (Owner only; `active` sets availability; a deleted product is not found)",
         "tags": [
           "Products"
         ]
@@ -12374,6 +12390,216 @@
           }
         ],
         "summary": "Remove a member from the tenant (Owner only; keeps the user account)",
+        "tags": [
+          "Tenants"
+        ]
+      },
+      "patch": {
+        "operationId": "patchApiTenantsByTenantIdUsersByUserId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "description": "Account name (trimmed, 1-100 chars). The member only (403 NOT_SELF otherwise). Shared across the person's tenants.",
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "E.164 phone (spaces and hyphens allowed), or null / \"\" to clear. The member only (403 NOT_SELF otherwise). Shared across the person's tenants."
+                  },
+                  "role": {
+                    "description": "New role. Owner only (403 otherwise). Owners cannot change another Owner (403); the last Owner cannot demote self (409).",
+                    "enum": [
+                      "Owner",
+                      "Employee"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_JSON": {
+                    "value": {
+                      "code": "INVALID_JSON",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "code": "VALIDATION_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request or validation error. Codes: VALIDATION_ERROR, INVALID_JSON."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SESSION_EXPIRED": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "English fallback text",
+                      "statusCode": 401
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not authenticated. Codes: SESSION_EXPIRED."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "MISSING_PERMISSIONS": {
+                    "value": {
+                      "code": "MISSING_PERMISSIONS",
+                      "message": "English fallback text",
+                      "statusCode": 403
+                    }
+                  },
+                  "NOT_SELF": {
+                    "value": {
+                      "code": "NOT_SELF",
+                      "message": "English fallback text",
+                      "statusCode": 403
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authenticated but not permitted. Codes: MISSING_PERMISSIONS, NOT_SELF."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "USER_NOT_FOUND": {
+                    "value": {
+                      "code": "USER_NOT_FOUND",
+                      "message": "English fallback text",
+                      "statusCode": 404
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource not found. Codes: USER_NOT_FOUND."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "LAST_OWNER": {
+                    "value": {
+                      "code": "LAST_OWNER",
+                      "message": "English fallback text",
+                      "statusCode": 409
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict with the current state. Codes: LAST_OWNER."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "code": "INTERNAL_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 500
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unexpected server error. Codes: INTERNAL_ERROR."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Edit a member: role (Owner only) and/or own name and phone (the member only); at least one field; no other fields",
         "tags": [
           "Tenants"
         ]

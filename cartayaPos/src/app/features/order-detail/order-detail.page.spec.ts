@@ -333,6 +333,42 @@ describe('OrderDetailPage - Print Functionality', () => {
     });
   });
 
+  describe('Modifier quantity (#104)', () => {
+    const itemWithQty = {
+      productId: 'prod-1',
+      productName: 'Café Americano',
+      priceCentsSnapshot: 15000,
+      quantity: 1,
+      lineTotalCents: 24000,
+      modifiers: [
+        { modifierId: 'm1', name: 'Leche de almendra', priceDeltaCents: 2500, quantity: 2 },
+        { modifierId: 'm2', name: 'Shot extra', priceDeltaCents: 4000, quantity: 1 },
+      ],
+    } as unknown as OrderItem;
+
+    it('should prefer lineTotalCents for the line total', () => {
+      expect(component.getItemTotal(itemWithQty)).toBe(240);
+    });
+
+    it('should include modifier quantity and line price in the receipt', () => {
+      const receipt = component['formatOrderForReceipt']({
+        ...mockOrder,
+        items: [itemWithQty],
+      });
+      expect(receipt).toContain('+ Leche de almendra x2:');
+      expect(receipt).toContain('50.00');
+      expect(receipt).toContain('+ Shot extra:');
+      expect(receipt).not.toContain('Shot extra x1');
+    });
+
+    it('should show the modifier quantity in the order detail view', () => {
+      component.order.set({ ...mockOrder, items: [itemWithQty] });
+      fixture.detectChanges();
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('×2');
+    });
+  });
+
   describe('Item Total Calculation', () => {
     it('should calculate item total with modifiers correctly', () => {
       const item: OrderItem = {

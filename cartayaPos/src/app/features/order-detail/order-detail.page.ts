@@ -181,6 +181,10 @@ export class OrderDetailPage implements OnInit {
       return item.subtotal;
     }
 
+    if (item.lineTotalCents !== undefined) {
+      return item.lineTotalCents / 100;
+    }
+
     if (item.lineTotal !== undefined) {
       // lineTotal is in cents, convert to decimal
       return item.lineTotal / 100;
@@ -330,13 +334,15 @@ export class OrderDetailPage implements OnInit {
 
       // Add modifiers if present
       // Note: API response includes modifiers with name and priceDeltaCents
-      // Each modifier is listed once with its price delta
+      // Each modifier is listed once with its quantity and line price (delta × quantity)
       if (item.modifiers && item.modifiers.length > 0) {
         for (const modifier of item.modifiers) {
           const modPrice = modifier.priceDeltaCents
             ? modifier.priceDeltaCents / 100
             : modifier.priceDelta || 0;
-          lines.push(`  + ${modifier.name}: ${this.moneyService.format(modPrice, { signed: true })}`);
+          const modQty = modifier.quantity || 1;
+          const qtyLabel = modQty > 1 ? ` x${modQty}` : '';
+          lines.push(`  + ${modifier.name}${qtyLabel}: ${this.moneyService.format(modPrice * modQty, { signed: true })}`);
         }
       }
 

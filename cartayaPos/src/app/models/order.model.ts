@@ -151,6 +151,11 @@ export interface OrderItem {
    * @example 2798 (in cents) or 27.98 (decimal)
    */
   lineTotal?: number;
+
+  /**
+   * Line total in cents as computed by the API (base + modifiers) × quantity
+   */
+  lineTotalCents?: number;
 }
 
 /**
@@ -225,7 +230,8 @@ export interface Order {
 export interface OrderModifier {
   modifierId: string;
   name: string;
-  priceDeltaCents: number; // Price change in cents (can be negative)
+  priceDeltaCents: number; // Unit price change in cents (can be negative)
+  quantity?: number; // Units selected (API returns it; defaults to 1 if absent)
 }
 
 /**
