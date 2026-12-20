@@ -30,6 +30,8 @@
     "NETWORK": {
       "OFFLINE_TITLE": "Sense connexió",
       "OFFLINE_MESSAGE": "Les comandes es posaran en cua i se sincronitzaran en recuperar la connexió",
+      "SERVER_UNREACHABLE_TITLE": "No es pot connectar amb el servidor",
+      "SERVER_UNREACHABLE_MESSAGE": "Revisa la connexió. Les dades poden estar desactualitzades; les comandes es posaran en cua i se sincronitzaran després",
       "CLOSE_BANNER": "Tanca l'avís",
       "ORDER_QUEUED": "Comanda en cua; se sincronitzarà en recuperar la connexió",
       "DISMISS": "Descarta"

@@ -32,6 +32,7 @@ describe('ErrorReportingService', () => {
   let Sentry: {
     captureMessage: jest.Mock;
     captureException: jest.Mock;
+    addBreadcrumb: jest.Mock;
     withScope: jest.Mock;
     logger: Record<'debug' | 'info' | 'warn' | 'error', jest.Mock>;
   };
@@ -40,6 +41,7 @@ describe('ErrorReportingService', () => {
     Sentry = {
       captureMessage: jest.fn(),
       captureException: jest.fn(),
+      addBreadcrumb: jest.fn(),
       withScope: jest.fn().mockImplementation(mockWithScope),
       logger: {
         debug: jest.fn(),
@@ -69,6 +71,17 @@ describe('ErrorReportingService', () => {
     expect(originalConsoleErrorSpy).toHaveBeenCalledWith('Order submission failed', { orderId: '123' });
     expect(withScopeSpy).toHaveBeenCalled();
     expect(captureMessageSpy).toHaveBeenCalledWith('Order submission failed {"orderId":"123"}');
+  });
+
+  it('should record only a breadcrumb when console.error carries an unreachable-API error', () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    service.installConsoleErrorCapture();
+    console.error('[tenant] failed', new HttpErrorResponse({ status: 0, url: 'https://api.test/api/tenants' }));
+
+    expect(Sentry.addBreadcrumb).toHaveBeenCalledWith(expect.objectContaining({ level: 'warning' }));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
   });
 
   it('should forward Error instances from console.error as exceptions', () => {

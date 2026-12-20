@@ -30,6 +30,8 @@
     "NETWORK": {
       "OFFLINE_TITLE": "Sin conexión",
       "OFFLINE_MESSAGE": "Los pedidos se pondrán en cola y se sincronizarán al recuperar la conexión",
+      "SERVER_UNREACHABLE_TITLE": "No se puede conectar con el servidor",
+      "SERVER_UNREACHABLE_MESSAGE": "Revisa tu conexión. Los datos pueden estar desactualizados; los pedidos se pondrán en cola y se sincronizarán después",
       "CLOSE_BANNER": "Cerrar aviso",
       "ORDER_QUEUED": "Pedido en cola; se sincronizará al recuperar la conexión",
       "DISMISS": "Descartar"

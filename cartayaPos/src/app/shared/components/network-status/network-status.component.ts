@@ -7,7 +7,7 @@ const OFFLINE_NOTICE_ID = 'network-offline';
 
 /**
  * Renders nothing. While the device is offline it keeps a persistent warning toast
- * (through NotificationService) and dismisses it as soon as the connection is back.
+ * (through NotificationService), also when the API cannot be reached, and dismisses it as soon as the connection is back.
  */
 @Component({
   selector: 'app-network-status',
@@ -21,12 +21,15 @@ export class NetworkStatusComponent {
 
   constructor() {
     effect(() => {
-      if (this.networkService.isOnline()) {
+      const online = this.networkService.isOnline();
+      const apiReachable = this.networkService.apiReachable();
+      if (online && apiReachable) {
         void this.notifications.dismiss(OFFLINE_NOTICE_ID);
         return;
       }
+      const prefix = online ? 'COMMON.NETWORK.SERVER_UNREACHABLE' : 'COMMON.NETWORK.OFFLINE';
       void this.notifications.warning(
-        `${this.translate.instant('COMMON.NETWORK.OFFLINE_TITLE')}. ${this.translate.instant('COMMON.NETWORK.OFFLINE_MESSAGE')}`,
+        `${this.translate.instant(`${prefix}_TITLE`)}. ${this.translate.instant(`${prefix}_MESSAGE`)}`,
         {
           id: OFFLINE_NOTICE_ID,
           duration: 0,

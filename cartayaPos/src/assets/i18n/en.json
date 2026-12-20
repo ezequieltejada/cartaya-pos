@@ -30,6 +30,8 @@
     "NETWORK": {
       "OFFLINE_TITLE": "You're offline",
       "OFFLINE_MESSAGE": "Orders will be queued and synced when back online",
+      "SERVER_UNREACHABLE_TITLE": "Can't reach the server",
+      "SERVER_UNREACHABLE_MESSAGE": "Check your connection. Data may be out of date; orders will be queued and synced later",
       "CLOSE_BANNER": "Close banner",
       "ORDER_QUEUED": "Order queued for sync when online",
       "DISMISS": "Dismiss"

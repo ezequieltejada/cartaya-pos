@@ -12,12 +12,14 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
 import { CustomMissingTranslationHandler } from './app/core/handlers/missing-translation.handler';
+import { apiReachabilityInterceptor } from './app/core/interceptors/api-reachability.interceptor';
 import { apiErrorInterceptor } from './app/core/interceptors/api-error.interceptor';
 import { authInterceptor } from './app/core/interceptors/auth.interceptor';
 import { capacitorHttpInterceptor } from './app/core/interceptors/capacitor-http.interceptor';
 import { languageHeaderInterceptor } from './app/core/interceptors/language-header.interceptor';
 import { offlineInterceptor } from './app/core/interceptors/offline.interceptor';
 import { ErrorReportingService } from './app/core/services/error-reporting.service';
+import { isUnreachableError } from './app/core/utils/transient-error';
 import { ThemeService } from './app/core/services/theme.service';
 import { environment } from './environments/environment';
 import packageJson from '../package.json';
@@ -30,6 +32,8 @@ Sentry.init(
     integrations: [SentryAngular.browserTracingIntegration()],
     tracesSampleRate: environment.sentry.tracesSampleRate,
     enableLogs: environment.sentry.enableLogs,
+    // Status 0 = API unreachable: shown to the user as one notice, not reported as an error.
+    beforeSend: (event, hint) => (isUnreachableError(hint.originalException) ? null : event),
   },
   SentryAngular.init
 );
@@ -44,6 +48,7 @@ bootstrapApplication(AppComponent, {
         languageHeaderInterceptor,
         offlineInterceptor,
         authInterceptor,
+        apiReachabilityInterceptor,
         apiErrorInterceptor,
         capacitorHttpInterceptor,
       ])
