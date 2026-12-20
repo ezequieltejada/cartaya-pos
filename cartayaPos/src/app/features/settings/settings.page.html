@@ -64,6 +64,12 @@
     <section class="section" aria-labelledby="settings-available">
       <h2 id="settings-available" class="type-heading section__title">{{ 'SETTINGS.AVAILABLE_PRINTERS' | translate }}</h2>
       <div class="panel">
+        @if (!printerService.supported) {
+          <p class="alert type-body-sm" role="status" data-testid="printer-unsupported">
+            <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+            <span>{{ 'SETTINGS.PRINTER_UNAVAILABLE_ON_PLATFORM' | translate }}</span>
+          </p>
+        }
         @if (printerService.permissionError) {
           <p class="alert type-body-sm" role="alert">
             <ion-icon name="close-circle-outline" aria-hidden="true"></ion-icon>
@@ -82,7 +88,7 @@
           expand="block"
           [fill]="printer ? 'outline' : 'solid'"
           [class.btn-secondary]="!!printer"
-          [disabled]="scanning"
+          [disabled]="scanning || !printerService.supported"
           (click)="printerService.scanForPrinters()"
         >
           @if (scanning) {

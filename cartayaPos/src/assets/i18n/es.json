@@ -164,6 +164,7 @@
     "TEST_PRINTER": "Probar Impresora",
     "PRINTER_CONNECTION": "Conexión de Impresora",
     "AVAILABLE_PRINTERS": "Impresoras Disponibles",
+    "PRINTER_UNAVAILABLE_ON_PLATFORM": "La impresión no está disponible en esta plataforma. Usa la app de Android para conectar una impresora Bluetooth.",
     "SCAN_FOR_PRINTERS": "Buscar Impresoras",
     "SCANNING": "Buscando...",
     "NO_PRINTER_SELECTED": "Sin impresora seleccionada",

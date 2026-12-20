@@ -4,7 +4,7 @@ import type { CapacitorThermalPrinter } from 'capacitor-thermal-printer';
 
 import { createSpyObj, SpyObj } from '../../testing/spy-obj';
 import { CAPACITOR_APP } from '../core/tokens/capacitor-app.token';
-import { Printer, THERMAL_PRINTER } from './printer';
+import { Printer, PRINTER_SUPPORTED, THERMAL_PRINTER } from './printer';
 
 describe('Printer', () => {
   let service: Printer;
@@ -52,6 +52,7 @@ describe('Printer', () => {
       providers: [
         { provide: THERMAL_PRINTER, useValue: thermal },
         { provide: CAPACITOR_APP, useValue: capApp },
+        { provide: PRINTER_SUPPORTED, useValue: true },
       ],
     });
     service = TestBed.inject(Printer);
@@ -263,4 +264,47 @@ describe('Printer', () => {
     expect(service.isConnected).toBe(false);
     expect(service.status()).toBe('found-not-connected');
   }));
+
+  describe('on a platform without the printer plugin (web)', () => {
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: THERMAL_PRINTER, useValue: thermal },
+          { provide: CAPACITOR_APP, useValue: capApp },
+          { provide: PRINTER_SUPPORTED, useValue: false },
+        ],
+      });
+      service = TestBed.inject(Printer);
+      addListenerSpy.mockClear();
+      appAddListenerSpy.mockClear();
+    });
+
+    it('reports printing as unsupported', () => {
+      expect(service.supported).toBe(false);
+    });
+
+    it('does not register listeners or scan', async () => {
+      await service.scanForPrinters();
+
+      expect(addListenerSpy).not.toHaveBeenCalled();
+      expect(appAddListenerSpy).not.toHaveBeenCalled();
+      expect(thermal.startScan).not.toHaveBeenCalled();
+      expect(service.isScanning).toBe(false);
+    });
+
+    it('does not call the plugin on connect, disconnect or print', async () => {
+      service.selectPrinter('AA:BB');
+      expect(await service.connectByAddress('AA:BB')).toBe(false);
+      expect(service.connectionError).toBeTruthy();
+      await service.disconnect();
+      await service.printSample();
+      await expect(service.printReceipt('x')).rejects.toThrow('not available');
+
+      expect(thermal.connect).not.toHaveBeenCalled();
+      expect(thermal.disconnect).not.toHaveBeenCalled();
+      expect(thermal.begin).not.toHaveBeenCalled();
+      expect(addListenerSpy).not.toHaveBeenCalled();
+    });
+  });
 });
