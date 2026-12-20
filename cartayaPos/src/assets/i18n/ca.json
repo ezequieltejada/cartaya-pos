@@ -1,5 +1,6 @@
 {
   "COMMON": {
+    "TENANT_UNAVAILABLE": "Aquest negoci ja no està disponible. Tria'n un altre.",
     "BUTTONS": {
       "CANCEL": "Cancel·lar",
       "CONFIRM": "Confirmar",
