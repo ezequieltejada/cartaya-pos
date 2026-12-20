@@ -7,6 +7,7 @@ import { User } from '../models/user.model';
 import { isTransientError } from '../utils/transient-error';
 import { ImageCacheService } from './image-cache.service';
 import { LoggerService } from './logger.service';
+import { OrderService } from './order.service';
 import { ProductService } from './product.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
@@ -27,6 +28,7 @@ export class AuthService {
   private storageService = inject(StorageService);
   private tenantService = inject(TenantService);
   private productService = inject(ProductService);
+  private orderService = inject(OrderService);
   private imageCacheService = inject(ImageCacheService);
 
   private readonly API_URL = `${environment.apiUrl}/api`;
@@ -259,6 +261,8 @@ export class AuthService {
   /** Drops the credentials and the stored user, so they cannot be restored offline. */
   private async forgetSession(): Promise<void> {
     this.currentUser.set(null);
+    // The next login may be another cashier: never hand over this session's cart
+    this.orderService.clearOrder();
     await this.clearTokens();
     await this.storageService.remove(this.USER_KEY);
   }
@@ -266,10 +270,12 @@ export class AuthService {
   /**
    * Clear session and local state
    * Called on logout or when session becomes invalid
-   * Clears tokens, user data, and tenant selection
+   * Clears tokens, user data, tenant selection and the cart (in memory and in storage)
    */
   async clearSession(): Promise<void> {
     this.currentUser.set(null);
+    // The in-memory cart is not covered by storage.clear(): a shared device may go to another cashier
+    this.orderService.clearOrder();
     await this.clearTokens();
     await this.tenantService.clearSelection();
     await this.storageService.clear();
