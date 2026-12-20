@@ -67,9 +67,8 @@ export class ErrorReportingService {
   }
 
   /**
-   * Sends a structured log to Rustrak ("Logs" section, via `Sentry.logger`).
-   * Only delivered when `enableLogs` is on (development); otherwise the SDK drops it.
-   * Keep `message` static and put variable values in `data` so logs stay searchable.
+   * Records a trace/warning as a Sentry breadcrumb: it travels with the next error event
+   * but never creates a Rustrak issue by itself.
    */
   captureLog(
     level: 'debug' | 'info' | 'warn' | 'error',
@@ -77,10 +76,62 @@ export class ErrorReportingService {
     message: string,
     data: Record<string, unknown> = {}
   ): void {
-    this.sentry.logger[level](`[${scope}] ${message}`, { scope, ...this.logAttributes(data) });
+    this.sentry.addBreadcrumb({
+      category: scope,
+      message,
+      level: level === 'warn' ? 'warning' : level,
+      data: this.logAttributes(data),
+    });
   }
 
-  /** Log attributes must be flat primitives: objects are serialized to JSON strings. */
+  /**
+   * Logs a failure to the console and reports it to Rustrak as one issue per `[scope] message`.
+   * The message and fingerprint are static; status/url/code go to tags and context, so repeated
+   * failures group together instead of creating one issue per URL/tenant/status.
+   */
+  logError(
+    consoleArgs: unknown[],
+    scope: string,
+    message: string,
+    error?: unknown,
+    data: Record<string, unknown> = {}
+  ): void {
+    // Print without letting the console.error hook report it a second time.
+    const wasForwarding = this.isForwardingConsoleError;
+    this.isForwardingConsoleError = true;
+    try {
+      console.error(...consoleArgs);
+    } finally {
+      this.isForwardingConsoleError = wasForwarding;
+    }
+
+    try {
+      const title = `[${scope}] ${message}`;
+      this.sentry.withScope((s) => {
+        s.setLevel('error');
+        s.setTag('source', 'logger');
+        s.setTag('scope', scope);
+        s.setFingerprint([title]);
+        const api = error instanceof HttpErrorResponse ? this.apiErrorContext(error) : {};
+        if (error instanceof HttpErrorResponse) {
+          s.setTag('http_status', String(error.status));
+          s.setTag('error_code', String(api['code'] ?? 'unknown'));
+        }
+        s.setContext('logged_error', {
+          scope,
+          message,
+          ...(error !== undefined ? { error: this.serializeForContext(error) } : {}),
+          ...(error instanceof HttpErrorResponse ? { url: error.url, ...api } : {}),
+          ...this.logAttributes(data),
+        });
+        this.sentry.captureMessage(title);
+      });
+    } catch {
+      // Never let telemetry break application logging paths.
+    }
+  }
+
+  /** Breadcrumb data must be flat primitives: objects are serialized to JSON strings. */
   private logAttributes(data: Record<string, unknown>): Record<string, string | number | boolean> {
     const attributes: Record<string, string | number | boolean> = {};
     for (const [key, value] of Object.entries(data)) {
