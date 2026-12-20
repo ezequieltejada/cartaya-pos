@@ -401,6 +401,7 @@ export class OrderSummaryComponent {
     if (!tenantId) return;
     this.settingsService.loadTenantSettings(tenantId);
     this.productService.fetchProductsWithPrices(tenantId, true).subscribe({
+      next: (products) => this.orderService.repriceItems(products),
       error: (err) => this.log.error('Failed to refresh prices', err),
     });
   }

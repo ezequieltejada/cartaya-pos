@@ -103,6 +103,63 @@ describe('ProductService', () => {
     httpMock.verify();
   });
 
+  // ===== fetchProductsWithPrices(): in-place price edits (#131) =====
+
+  describe('fetchProductsWithPrices() price freshness', () => {
+    const product = { ...mockProducts[0], defaultPriceId: 'price-1' };
+    const staleCache = {
+      prices: { 'price-1': { id: 'price-1', amount: 3.5, currency: 'EUR' } },
+      timestamp: Date.now(),
+      tenantId,
+    };
+
+    /** Answers every pending request until the observable completes. */
+    const run = async (forceRefresh: boolean, priceAnswer: 'ok' | 'fail') => {
+      storageService.get.mockImplementation((key: string) =>
+        Promise.resolve(key.startsWith('prices_') ? staleCache : null)
+      );
+      storageService.set.mockReturnValue(Promise.resolve());
+      let result: any[] = [];
+      let done = false;
+      service.fetchProductsWithPrices(tenantId, forceRefresh).subscribe((p) => {
+        result = p;
+        done = true;
+      });
+      for (let i = 0; i < 50 && !done; i++) {
+        await new Promise((r) => setTimeout(r, 0));
+        for (const req of httpMock.match(() => true)) {
+          if (req.request.url.endsWith('/products')) {
+            req.flush({ data: [product] });
+          } else if (req.request.url.endsWith('/pictures')) {
+            req.flush({ pictures: [] });
+          } else if (priceAnswer === 'ok') {
+            req.flush({ id: 'price-1', amount: 4.25, currency: 'EUR', validFrom: null, validTo: null });
+          } else {
+            req.flush('boom', { status: 500, statusText: 'Server Error' });
+          }
+        }
+      }
+      return result;
+    };
+
+    it('should refetch a cached price on a normal load so an in-place edit shows up', async () => {
+      const result = await run(false, 'ok');
+      expect(result[0].defaultPrice.amount).toBe(4.25);
+      const saved = storageService.set.mock.calls.find((c) => String(c[0]).startsWith('prices_'));
+      expect((saved?.[1] as any).prices['price-1'].amount).toBe(4.25);
+    });
+
+    it('should refetch the price on forceRefresh', async () => {
+      const result = await run(true, 'ok');
+      expect(result[0].defaultPrice.amount).toBe(4.25);
+    });
+
+    it('should fall back to the cached price when the price request fails', async () => {
+      const result = await run(false, 'fail');
+      expect(result[0].defaultPrice.amount).toBe(3.5);
+    });
+  });
+
   // ===== Service Creation =====
 
   describe('Service Creation', () => {
