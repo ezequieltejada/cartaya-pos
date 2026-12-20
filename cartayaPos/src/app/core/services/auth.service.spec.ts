@@ -10,6 +10,7 @@ import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
 import { AuthService } from './auth.service';
 import { ImageCacheService } from './image-cache.service';
+import { OrderService } from './order.service';
 import { ProductService } from './product.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
@@ -23,6 +24,7 @@ describe('AuthService', () => {
   let tenantService: SpyObj<TenantService>;
   let productService: SpyObj<ProductService>;
   let imageCacheService: SpyObj<ImageCacheService>;
+  let orderService: SpyObj<OrderService>;
   let router: SpyObj<Router>;
 
   const mockUser: User = {
@@ -51,6 +53,7 @@ describe('AuthService', () => {
     productService.clearCache.mockReturnValue(Promise.resolve());
     imageCacheService = createSpyObj('ImageCacheService', ['clearCache']);
     imageCacheService.clearCache.mockReturnValue(Promise.resolve());
+    orderService = createSpyObj('OrderService', ['clearOrder']);
     router = createSpyObj('Router', ['navigate']);
 
     TestBed.configureTestingModule({
@@ -62,6 +65,7 @@ describe('AuthService', () => {
         { provide: TenantService, useValue: tenantService },
         { provide: ProductService, useValue: productService },
         { provide: ImageCacheService, useValue: imageCacheService },
+        { provide: OrderService, useValue: orderService },
         { provide: Router, useValue: router },
       ],
     });
@@ -177,6 +181,17 @@ describe('AuthService', () => {
         expect(await result).toBeNull();
         expect(service.currentUser()).toBeNull();
         expect(service.isLoading()).toBe(false);
+        expect(orderService.clearOrder).toHaveBeenCalled();
+      });
+
+      it('should keep the cart when the API is unreachable', async () => {
+        const result = firstValueFrom(service.checkSession());
+        await settle();
+
+        httpMock.expectOne(`${API}/auth/get-session`).error(new ProgressEvent('error'));
+        await result;
+
+        expect(orderService.clearOrder).not.toHaveBeenCalled();
       });
 
       it('should handle network errors gracefully', async () => {
@@ -235,6 +250,30 @@ describe('AuthService', () => {
       expect(storageService.remove).toHaveBeenCalledWith('refresh_token');
       expect(tenantService.clearSelection).toHaveBeenCalled();
       expect(storageService.clear).toHaveBeenCalled();
+    });
+
+    it('should clear the cart', async () => {
+      await service.clearSession();
+
+      expect(orderService.clearOrder).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('logout cart', () => {
+    it('should clear the cart after a successful logout', async () => {
+      const result = firstValueFrom(service.logout());
+      httpMock.expectOne(`${API}/auth/sign-out`).flush({});
+      await result;
+
+      expect(orderService.clearOrder).toHaveBeenCalled();
+    });
+
+    it('should clear the cart when the sign-out request fails', async () => {
+      const result = firstValueFrom(service.logout());
+      httpMock.expectOne(`${API}/auth/sign-out`).flush({}, { status: 500, statusText: 'Server Error' });
+      await result;
+
+      expect(orderService.clearOrder).toHaveBeenCalled();
     });
   });
 
