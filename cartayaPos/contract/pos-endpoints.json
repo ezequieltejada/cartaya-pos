@@ -11,6 +11,7 @@
     { "method": "GET", "path": "/api/tenants/{tenantId}/products/{productId}/modifiers" },
     { "method": "GET", "path": "/api/tenants/{tenantId}/products/{productId}/pictures" },
     { "method": "GET", "path": "/api/tenants/{tenantId}/products/{productId}/prices/{priceId}" },
+    { "method": "GET", "path": "/api/tenants/{tenantId}/stock" },
     { "method": "GET", "path": "/api/tenants/{tenantId}/pos" },
     { "method": "GET", "path": "/api/tenants/{tenantId}/pos/{posId}/orders" },
     { "method": "POST", "path": "/api/tenants/{tenantId}/pos/{posId}/orders" },

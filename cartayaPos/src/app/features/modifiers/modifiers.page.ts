@@ -23,6 +23,7 @@ import { MoneyService } from '../../core/services/money.service';
 import { ModifierService } from '../../core/services/modifier.service';
 import { OrderService } from '../../core/services/order.service';
 import { PosService } from '../../core/services/pos.service';
+import { StockService } from '../../core/services/stock.service';
 import { ProductService } from '../../core/services/product.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -173,6 +174,7 @@ export class ModifiersPage implements OnInit, OnDestroy {
   private router = inject(Router);
   private modifierService = inject(ModifierService);
   private orderService = inject(OrderService);
+  private stockService = inject(StockService);
   private productService = inject(ProductService);
   private tenantService = inject(TenantService);
   private posService = inject(PosService);
@@ -546,6 +548,7 @@ export class ModifiersPage implements OnInit, OnDestroy {
        this.orderService.updateItemModifiers(this.editingItemId()!, selectedModifiers);
      } else {
        // Add new configured product to order
+       if (!(await this.ensureStock(product))) return;
        this.orderService.addConfiguredProduct(product, selectedModifiers);
      }
 
@@ -564,6 +567,18 @@ export class ModifiersPage implements OnInit, OnDestroy {
      this.router.navigate(['/products']);
    }
 
+  /** Warns and returns false when no more units of the product are in stock. */
+  private async ensureStock(product: Product): Promise<boolean> {
+    if (this.orderService.remainingStock(product.id) >= 1) return true;
+    await this.notifications.warning(
+      this.translate.instant('PRODUCT_GRID.STOCK_LIMIT', {
+        name: product.name,
+        available: this.stockService.available(product.id) ?? 0,
+      })
+    );
+    return false;
+  }
+
   /**
    * Add product to order without any modifiers
    * Used when no modifiers are available or user skips modifier selection
@@ -573,6 +588,8 @@ export class ModifiersPage implements OnInit, OnDestroy {
     if (!product) {
       return;
     }
+
+    if (!(await this.ensureStock(product))) return;
 
     // Add configured product with empty modifiers array
     this.orderService.addConfiguredProduct(product, []);

@@ -27,6 +27,7 @@ import { ModifierService } from '../../core/services/modifier.service';
 import { OrderService } from '../../core/services/order.service';
 import { PosService } from '../../core/services/pos.service';
 import { ProductService } from '../../core/services/product.service';
+import { StockService } from '../../core/services/stock.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { LoggerService } from '../../core/services/logger.service';
@@ -88,6 +89,7 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
   private categoryService = inject(CategoryService);
   private tenantService = inject(TenantService);
   private settingsService = inject(SettingsService);
+  private stockService = inject(StockService);
   private posService = inject(PosService);
   private router = inject(Router);
   private notifications = inject(NotificationService);
@@ -246,7 +248,8 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
 
     // Clear cache to force fresh data on PoS switch
     await this.productService.clearCache(tenantId);
-    
+    this.loadStock(tenantId);
+
     this.productService.fetchProductsWithPrices(tenantId).subscribe({
       next: () => {
         // Products are updated in the signal
@@ -255,6 +258,32 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
         // Error is handled in the service
       },
     });
+  }
+
+  /** Refreshes stock levels of the selected PoS (advisory; API enforces on confirm). */
+  private loadStock(tenantId: string): void {
+    const posId = this.posService.getSelectedPos()?.id;
+    if (!posId) return;
+    this.stockService.fetchStock(tenantId, posId).subscribe();
+  }
+
+  /**
+   * Warns that the requested quantity exceeds the available stock.
+   * Returns true when the product can be added.
+   */
+  private async ensureStock(product: Product): Promise<boolean> {
+    if (this.orderService.remainingStock(product.id) >= 1) return true;
+    const key = this.stockService.available(product.id) === 0
+      ? 'PRODUCT_GRID.OUT_OF_STOCK'
+      : 'PRODUCT_GRID.STOCK_LIMIT';
+    const message = key === 'PRODUCT_GRID.OUT_OF_STOCK'
+      ? `"${product.name}": ${this.translate.instant(key)}`
+      : this.translate.instant(key, {
+          name: product.name,
+          available: this.stockService.available(product.id),
+        });
+    await this.notifications.warning(message);
+    return false;
   }
 
   /**
@@ -349,6 +378,7 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
   retry(): void {
     const tenantId = this.tenantService.getCurrentTenantId();
     if (tenantId) {
+      this.loadStock(tenantId);
       this.productService.fetchProductsWithPrices(tenantId, true).subscribe();
     }
   }
@@ -365,6 +395,8 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
        productName: product.name,
        price: product.defaultPrice,
      });
+
+     if (!(await this.ensureStock(product))) return;
 
      // Check if product has modifiers
      const hasModifiers = await this.checkProductModifiers(product);

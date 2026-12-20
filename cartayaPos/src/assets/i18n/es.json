@@ -103,7 +103,10 @@
     "CATEGORY_FILTER": "Categoría",
     "ALL_CATEGORIES": "Todas las Categorías",
     "EMPTY_CATEGORY": "vacía",
-    "PRICE_NOT_AVAILABLE": "Precio no disponible"
+    "PRICE_NOT_AVAILABLE": "Precio no disponible",
+    "OUT_OF_STOCK": "Agotado",
+    "LOW_STOCK": "Stock bajo: quedan {{count}}",
+    "STOCK_LIMIT": "Solo hay {{available}} de {{name}} disponibles"
   },
   "MODIFIERS": {
     "TITLE": "Opciones del Producto",

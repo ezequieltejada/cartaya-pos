@@ -53,7 +53,7 @@
               <button
                 type="button"
                 class="stepper__btn qty-increment"
-                [disabled]="item.quantity >= maxLineQuantity"
+                [disabled]="item.quantity >= maxLineQuantity || !canIncrease(item.productId)"
                 (click)="changeQuantity(item.id, 1)"
                 [attr.aria-label]="'ORDER_SUMMARY.INCREASE_QUANTITY' | translate"
               >
