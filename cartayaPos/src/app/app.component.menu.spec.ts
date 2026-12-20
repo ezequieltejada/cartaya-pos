@@ -54,6 +54,7 @@ describe('AppComponent side menu business header', () => {
 
     const auth = createSpyObj('AuthService', ['loadTokensFromStorage', 'checkSession', 'logout'], {
       sessionChecked: signal(false),
+      isAuthenticated: signal(true),
     });
     auth.loadTokensFromStorage.mockResolvedValue(undefined);
     auth.checkSession.mockReturnValue(of(null));
