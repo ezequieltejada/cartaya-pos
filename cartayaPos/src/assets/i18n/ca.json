@@ -116,6 +116,7 @@
     "ADD_TO_ORDER": "Afegir a la Comanda",
     "SELECT_LABEL": "Seleccioneu Opcions",
     "CONFIRM_BUTTON": "Afegir al Carretó",
+    "UPDATE_BUTTON": "Actualitzar article",
     "BACK_BUTTON": "Enrere",
     "DECREASE": "Disminuir",
     "INCREASE": "Augmentar",
@@ -124,6 +125,8 @@
     "ITEM_UPDATED": "Article actualitzat"
   },
   "ORDER_SUMMARY": {
+    "MODIFIER_INCLUDED": "inclosa",
+    "MODIFIER_INCLUDED_COUNT": "{{count}} inclosa(es)",
     "TITLE": "Resum de la Comanda",
     "SUBTOTAL": "Subtotal",
     "TOTAL": "Total",

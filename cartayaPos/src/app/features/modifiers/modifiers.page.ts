@@ -162,7 +162,7 @@ export const DEFAULT_MAX_MODIFIER_QUANTITY = 10;
       </div>
       <ion-button class="mods__confirm" (click)="confirmSelection()">
         <ion-icon slot="start" [icon]="checkmarkIcon"></ion-icon>
-        {{ 'MODIFIERS.CONFIRM_BUTTON' | translate }}
+        {{ (isEditing() ? 'MODIFIERS.UPDATE_BUTTON' : 'MODIFIERS.CONFIRM_BUTTON') | translate }}
       </ion-button>
     </footer>
   `,
@@ -552,10 +552,15 @@ export class ModifiersPage implements OnInit, OnDestroy {
      // Show success toast
      this.showSuccessToast();
 
+     if (this.isEditing()) {
+       // Editing a cart line: go back to the cart
+       await this.router.navigate(['/cart']);
+       return;
+     }
+
      // Open order summary menu before navigating back
      await this.menuService.openMenu('order-summary-menu');
 
-     // Navigate back to product catalog (or stay on order summary for editing)
      this.router.navigate(['/products']);
    }
 
