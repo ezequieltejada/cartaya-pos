@@ -34,6 +34,7 @@ import { Printer } from '../../services/printer';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ProductCardComponent } from './components/product-card/product-card.component';
 import { NotificationService } from '../../core/services/notification.service';
+import { OfflineOrderWarningComponent } from '../../shared/components/offline-order-warning/offline-order-warning.component';
 
 /**
  * ProductCatalogPage Component
@@ -62,6 +63,7 @@ import { NotificationService } from '../../core/services/notification.service';
     CommonModule,
     FormsModule,
     ScrollingModule,
+    OfflineOrderWarningComponent,
     TranslateModule,
     IonContent,
     IonButton,

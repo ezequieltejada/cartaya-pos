@@ -152,6 +152,10 @@
       "TITLE": "Order not sent",
       "NOT_ASSIGNED": "You are not assigned to this PoS, so the order was not sent. Ask the owner to assign you to it or choose another PoS.",
       "POS_NOT_FOUND": "This PoS no longer exists. Please choose another PoS; your cart has been kept."
+    },
+    "OFFLINE_WARNING": {
+      "TITLE": "Offline: stock can't be verified.",
+      "MESSAGE": "The order may be rejected when the connection comes back."
     }
   },
   "SETTINGS": {
@@ -261,7 +265,11 @@
     "RETRY_BUTTON": "Retry",
     "EMPTY_MESSAGE": "No orders in the last 24 hours",
     "ORDER_PREFIX": "Order #",
-    "STATUS": { "RECEIVED": "Received", "COMPLETED": "Completed", "UNKNOWN": "Other" },
+    "STATUS": {
+      "RECEIVED": "Received",
+      "COMPLETED": "Completed",
+      "UNKNOWN": "Other"
+    },
     "ERROR_MISSING_INFO": "Tenant or POS information is missing",
     "ERROR_LOAD_FAILED": "Failed to load order history"
   },

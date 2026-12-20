@@ -1,4 +1,6 @@
 <div class="summary" *ngIf="hasItems(); else emptyState">
+  <app-offline-order-warning></app-offline-order-warning>
+
   <!-- Line items -->
   <ul class="summary__list">
     <ng-container *ngFor="let item of orderItems(); trackBy: trackByItemId">

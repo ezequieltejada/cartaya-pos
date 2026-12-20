@@ -10,6 +10,8 @@
 </app-page-header>
 
 <ion-content id="product-catalog-content">
+  <app-offline-order-warning></app-offline-order-warning>
+
   <!-- Category Filter -->
   <nav
     *ngIf="categoriesWithCount().length > 0"

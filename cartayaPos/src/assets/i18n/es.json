@@ -152,6 +152,10 @@
       "TITLE": "Pedido no enviado",
       "NOT_ASSIGNED": "No estás asignado a este punto de venta, por lo que el pedido no se envió. Pide al propietario que te asigne o elige otro punto de venta.",
       "POS_NOT_FOUND": "Este punto de venta ya no existe. Elige otro; tu carrito se ha conservado."
+    },
+    "OFFLINE_WARNING": {
+      "TITLE": "Sin conexión: no se puede verificar el stock.",
+      "MESSAGE": "El pedido puede ser rechazado cuando vuelva la conexión."
     }
   },
   "SETTINGS": {
@@ -236,7 +240,11 @@
     "RETRY_BUTTON": "Reintentar",
     "EMPTY_MESSAGE": "No hay pedidos en las últimas 24 horas",
     "ORDER_PREFIX": "Pedido #",
-    "STATUS": { "RECEIVED": "Recibido", "COMPLETED": "Completado", "UNKNOWN": "Otro" },
+    "STATUS": {
+      "RECEIVED": "Recibido",
+      "COMPLETED": "Completado",
+      "UNKNOWN": "Otro"
+    },
     "ERROR_MISSING_INFO": "Falta información del inquilino o PdV",
     "ERROR_LOAD_FAILED": "Error al cargar el historial de pedidos"
   },

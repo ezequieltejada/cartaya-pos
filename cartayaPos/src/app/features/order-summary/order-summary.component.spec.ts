@@ -6,6 +6,7 @@ import { ToastController } from '@ionic/angular/standalone';
 import { signal, WritableSignal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { OrderItem, SelectedModifier } from '../../models/order.model';
+import { NetworkService } from '../../core/services/network.service';
 import { OrderService } from '../../core/services/order.service';
 import { PosService } from '../../core/services/pos.service';
 import { TenantService } from '../../core/services/tenant.service';
@@ -17,6 +18,7 @@ import { OrderSummaryComponent } from './order-summary.component';
 import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 
 describe('OrderSummaryComponent', () => {
+  const networkState = { isOnline: signal(true), apiReachable: signal(true) };
   let component: OrderSummaryComponent;
   let fixture: ComponentFixture<OrderSummaryComponent>;
   let mockOrderService: SpyObj<OrderService>;
@@ -93,6 +95,8 @@ describe('OrderSummaryComponent', () => {
   };
 
   beforeEach(async () => {
+    networkState.isOnline.set(true);
+    networkState.apiReachable.set(true);
     orderItemsSig = signal<OrderItem[]>([]);
     orderTotalSig = signal(0);
     itemCountSig = signal(0);
@@ -151,6 +155,7 @@ describe('OrderSummaryComponent', () => {
       imports: [OrderSummaryComponent, TranslateModule.forRoot()],
       providers: [
         { provide: OrderService, useValue: mockOrderService },
+        { provide: NetworkService, useValue: networkState },
         { provide: PosService, useValue: mockPosService },
         { provide: TenantService, useValue: mockTenantService },
         { provide: SettingsService, useValue: mockSettingsService },
@@ -279,6 +284,21 @@ describe('OrderSummaryComponent', () => {
       expect(alertConfig.message).toContain('Burger');
       expect(alertConfig.message).toContain('16.50');
       expect(mockOrderService.submitOrder).not.toHaveBeenCalled();
+    });
+
+    it('warns in the confirmation when offline', async () => {
+      networkState.isOnline.set(false);
+      userPresses('cancel');
+      await component.showCashConfirmation();
+      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
+      expect(alertConfig.message).toContain('ORDER_SUMMARY.OFFLINE_WARNING.TITLE');
+    });
+
+    it('does not warn in the confirmation when online', async () => {
+      userPresses('cancel');
+      await component.showCashConfirmation();
+      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
+      expect(alertConfig.message).not.toContain('OFFLINE_WARNING');
     });
 
     it('should submit order on confirmation', async () => {
