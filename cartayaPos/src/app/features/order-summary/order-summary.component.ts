@@ -501,14 +501,21 @@ export class OrderSummaryComponent {
      */
     formatModifierPrice(modifier: SelectedModifier): string {
       const charge = this.calculateModifierCharge(modifier);
-      
-      // If billableQuantity is 0, show "(included)"
-      if (charge === 0) {
-        return '(included)';
+      const includedQuantity = modifier.includedQuantity ?? 0;
+
+      // Nothing billable and not more than the included amount selected
+      if (charge === 0 && (includedQuantity === 0 || modifier.quantity <= includedQuantity)) {
+        return `(${this.translate.instant('ORDER_SUMMARY.MODIFIER_INCLUDED')})`;
       }
-      
-      // Otherwise, show the actual charge with sign and tenant currency
-      return `(${this.moneyService.format(charge, { signed: true })})`;
+
+      const parts: string[] = [];
+      if (includedQuantity > 0) {
+        parts.push(this.translate.instant('ORDER_SUMMARY.MODIFIER_INCLUDED_COUNT', { count: includedQuantity }));
+      }
+      if (charge !== 0) {
+        parts.push(this.moneyService.format(charge, { signed: true }));
+      }
+      return `(${parts.join(', ')})`;
     }
 
     /**

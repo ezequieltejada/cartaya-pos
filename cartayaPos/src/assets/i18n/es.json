@@ -116,6 +116,7 @@
     "ADD_TO_ORDER": "Añadir al Pedido",
     "SELECT_LABEL": "Seleccione Opciones",
     "CONFIRM_BUTTON": "Añadir al Carrito",
+    "UPDATE_BUTTON": "Actualizar artículo",
     "BACK_BUTTON": "Atrás",
     "DECREASE": "Disminuir",
     "INCREASE": "Aumentar",
@@ -125,6 +126,8 @@
   },
   "ORDER_SUMMARY": {
     "WITHOUT_MODIFIER": "Sin {{name}}",
+    "MODIFIER_INCLUDED": "incluida",
+    "MODIFIER_INCLUDED_COUNT": "{{count}} incluida(s)",
     "TITLE": "Resumen del Pedido",
     "SUBTOTAL": "Subtotal",
     "TOTAL": "Total",

@@ -375,6 +375,18 @@ describe('ModifiersPage', () => {
       }, 100);
     });
 
+    it('should navigate to the cart after updating a cart line', async () => {
+      component.isEditing.set(true);
+      component.editingItemId.set('item-1');
+      component.incrementModifier('mod-1');
+
+      await component.confirmSelection();
+
+      expect(orderService.updateItemModifiers).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledWith(['/cart']);
+      expect(router.navigate).not.toHaveBeenCalledWith(['/products']);
+    });
+
     it('should show success toast after confirming', (done) => {
       component.incrementModifier('mod-1');
       component.confirmSelection();

@@ -116,6 +116,7 @@
     "ADD_TO_ORDER": "Add to Order",
     "SELECT_LABEL": "Select Modifiers",
     "CONFIRM_BUTTON": "Add to Cart",
+    "UPDATE_BUTTON": "Update item",
     "BACK_BUTTON": "Back",
     "DECREASE": "Decrease",
     "INCREASE": "Increase",
@@ -125,6 +126,8 @@
   },
   "ORDER_SUMMARY": {
     "WITHOUT_MODIFIER": "No {{name}}",
+    "MODIFIER_INCLUDED": "included",
+    "MODIFIER_INCLUDED_COUNT": "{{count}} included",
     "TITLE": "Order Summary",
     "SUBTOTAL": "Subtotal",
     "TOTAL": "Total",
