@@ -3,7 +3,7 @@
   <ul class="summary__list">
     <ng-container *ngFor="let item of orderItems(); trackBy: trackByItemId">
       @if (item.id) {
-        <li class="line">
+        <li class="line" [class.line--stock-error]="item.productId === stockErrorProductId()">
           <div class="line__head">
             <h2 class="type-title line__name">{{ item.productName }}</h2>
             <div class="line__actions">

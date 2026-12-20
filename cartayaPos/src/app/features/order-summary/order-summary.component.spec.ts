@@ -366,6 +366,18 @@ describe('OrderSummaryComponent', () => {
         expect(mockPosService.clearSelection).not.toHaveBeenCalled();
       });
 
+      it('should keep the cart and name the product on INSUFFICIENT_STOCK', async () => {
+        const errorAlert = await submitFailingWith(422, {
+          code: 'INSUFFICIENT_STOCK',
+          params: { productId: 'p-unknown', available: 1, requested: 3 },
+        });
+
+        expect(errorAlert?.message).toBe('API_ERRORS.INSUFFICIENT_STOCK');
+        expect(mockOrderService.clearOrder).not.toHaveBeenCalled();
+        expect(mockOrderService.removeItem).not.toHaveBeenCalled();
+        expect(component.stockErrorProductId()).toBe('p-unknown');
+      });
+
       it('should refresh prices on TOTAL_MISMATCH', async () => {
         await submitFailingWith(422, { code: 'TOTAL_MISMATCH' });
 

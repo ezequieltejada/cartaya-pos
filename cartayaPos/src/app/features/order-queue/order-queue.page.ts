@@ -17,6 +17,7 @@ import { OrderQueueService, OrderItem, QueuedOrder } from '../../core/services/o
 import { TenantService } from '../../core/services/tenant.service';
 import { ProductService } from '../../core/services/product.service';
 import { SyncCoordinatorService } from '../../core/services/sync-coordinator.service';
+import { withStockProductName } from '../../core/utils/api-error';
 import { isOffendingLine } from '../../core/utils/offending-lines';
 import { shortOrderRef } from '../../core/utils/order-ref';
 import { environment } from '../../../environments/environment';
@@ -60,7 +61,11 @@ export class OrderQueuePage implements OnInit {
   /** Translated reason of the last failed sync (from the stored code, not English text). */
   errorText(order: QueuedOrder): string | null {
     if (order.rejection) {
-      return this.translate.instant(`API_ERRORS.${order.rejection.code}`, order.rejection.params);
+      const { code, params } = order.rejection;
+      return this.translate.instant(
+        `API_ERRORS.${code}`,
+        withStockProductName(code, params, order.payload.items)
+      );
     }
     if (order.errorCode === 'SERVER_UNREACHABLE') {
       return this.translate.instant('AUTH.ERRORS.SERVER_UNREACHABLE');
