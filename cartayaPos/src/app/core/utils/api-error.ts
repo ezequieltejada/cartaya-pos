@@ -15,7 +15,7 @@ export const API_ERROR_CODES = [
   'ROUTE_NOT_FOUND', 'RESOURCE_NOT_FOUND',
   'VALIDATION_ERROR', 'INVALID_JSON', 'INVALID_REQUEST', 'INVALID_FILE_TYPE',
   'INVALID_SLUG_FORMAT', 'INVALID_PRICE_RANGE', 'INVALID_OPERATION',
-  'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'PRODUCT_INACTIVE', 'MODIFIER_INACTIVE',
+  'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'INSUFFICIENT_STOCK', 'PRODUCT_INACTIVE', 'MODIFIER_INACTIVE',
   'MODIFIER_NOT_ATTACHED',
   'CONFLICT', 'DUPLICATE_NAME', 'DUPLICATE_SLUG', 'DUPLICATE_SKU', 'ALREADY_MEMBER',
   'ALREADY_OWNER', 'ALREADY_ASSIGNED', 'INVITE_PENDING', 'INVITE_NOT_PENDING',
@@ -94,6 +94,17 @@ export function hasApiErrorCode(error: unknown): boolean {
 
 export function apiErrorKey(code: string): string {
   return `API_ERRORS.${code}`;
+}
+
+/** Adds the product name to INSUFFICIENT_STOCK params so the message can name it. */
+export function withStockProductName(
+  code: string,
+  params: Record<string, unknown>,
+  items: ReadonlyArray<{ productId: string; productName?: string }>
+): Record<string, unknown> {
+  if (code !== 'INSUFFICIENT_STOCK') return params;
+  const name = items.find((i) => i.productId === params['productId'])?.productName;
+  return { ...params, productName: name ?? params['productId'] };
 }
 
 /** Translated, user-facing text for an API error (params interpolated). */

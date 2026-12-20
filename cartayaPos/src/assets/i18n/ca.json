@@ -296,6 +296,7 @@
     "INVALID_OPERATION": "Aquesta operació no està permesa.",
     "CURRENCY_MISMATCH": "La moneda no coincideix amb l'esperada ({{expected}}).",
     "TOTAL_MISMATCH": "Els preus han canviat i el total de la comanda ja no coincideix. Revisa la comanda.",
+    "INSUFFICIENT_STOCK": "No hi ha prou estoc de {{productName}}: {{available}} disponibles, {{requested}} sol·licitats. Ajusta la quantitat i confirma de nou.",
     "PRODUCT_INACTIVE": "Aquest producte ja no està disponible.",
     "MODIFIER_INACTIVE": "Aquest modificador ja no està disponible.",
     "MODIFIER_NOT_ATTACHED": "Aquest modificador no es pot utilitzar amb aquest producte.",

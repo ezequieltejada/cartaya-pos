@@ -296,6 +296,7 @@
     "INVALID_OPERATION": "Esta operación no está permitida.",
     "CURRENCY_MISMATCH": "La moneda no coincide con la esperada ({{expected}}).",
     "TOTAL_MISMATCH": "Los precios han cambiado y el total del pedido ya no coincide. Revisa tu pedido.",
+    "INSUFFICIENT_STOCK": "No hay stock suficiente de {{productName}}: {{available}} disponibles, {{requested}} solicitados. Ajusta la cantidad y confirma de nuevo.",
     "PRODUCT_INACTIVE": "Este producto ya no está disponible.",
     "MODIFIER_INACTIVE": "Este modificador ya no está disponible.",
     "MODIFIER_NOT_ATTACHED": "Este modificador no se puede usar con este producto.",

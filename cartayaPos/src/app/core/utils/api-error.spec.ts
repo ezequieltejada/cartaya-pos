@@ -1,12 +1,27 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
-import { API_ERROR_CODES, API_FIELD_ERROR_CODES, parseApiError, translateApiError } from './api-error';
+import { API_ERROR_CODES, API_FIELD_ERROR_CODES, parseApiError, translateApiError, withStockProductName } from './api-error';
 import en from '../../../assets/i18n/en.json';
 import es from '../../../assets/i18n/es.json';
 import ca from '../../../assets/i18n/ca.json';
 import { createSpyObj } from '../../../testing/spy-obj';
 
 describe('api-error', () => {
+  describe('withStockProductName', () => {
+    const items = [{ productId: 'p1', productName: 'Coffee' }];
+    it('adds the product name for INSUFFICIENT_STOCK', () => {
+      expect(withStockProductName('INSUFFICIENT_STOCK', { productId: 'p1', available: 1, requested: 3 }, items))
+        .toEqual({ productId: 'p1', available: 1, requested: 3, productName: 'Coffee' });
+    });
+    it('falls back to the product id when the line is unknown', () => {
+      expect(withStockProductName('INSUFFICIENT_STOCK', { productId: 'x' }, items)['productName']).toBe('x');
+    });
+    it('leaves other codes untouched', () => {
+      const params = { a: 1 };
+      expect(withStockProductName('TOTAL_MISMATCH', params, items)).toBe(params);
+    });
+  });
+
   const err = (status: number, error: unknown) => new HttpErrorResponse({ status, error });
 
   it('reads code, params and details', () => {

@@ -73,7 +73,7 @@ export type MoveToCartResult = 'moved' | 'cart-not-empty' | 'nothing-to-move' | 
 const REJECTION_ERROR_CODES: readonly string[] = [
   'MODIFIER_INACTIVE', 'MODIFIER_NOT_ATTACHED', 'MODIFIER_NOT_FOUND',
   'PRODUCT_NOT_FOUND', 'PRODUCT_INACTIVE', 'POS_NOT_FOUND',
-  'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'VALIDATION_ERROR',
+  'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'VALIDATION_ERROR', 'INSUFFICIENT_STOCK',
 ];
 
 /** 4xx statuses that are transient: they keep retrying like network/5xx errors. */

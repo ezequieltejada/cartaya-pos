@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import {
@@ -18,7 +18,7 @@ import { PosService } from '../../core/services/pos.service';
 import { ProductService } from '../../core/services/product.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TenantService } from '../../core/services/tenant.service';
-import { parseApiError, translateLoadError } from '../../core/utils/api-error';
+import { apiErrorKey, parseApiError, translateLoadError, withStockProductName } from '../../core/utils/api-error';
 import { isOffendingLine } from '../../core/utils/offending-lines';
 import { Printer } from '../../services/printer';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
@@ -63,6 +63,9 @@ export class OrderSummaryComponent {
   readonly maxLineQuantity = MAX_LINE_QUANTITY;
 
   // Reactive data from OrderService (computed signals)
+  /** Product the API reported as out of stock; its cart lines are highlighted. */
+  readonly stockErrorProductId = signal<string | null>(null);
+
   readonly orderItems = computed(() => {
     const items = this.orderService.orderItems();
     // DEBUG: Step 4 - Order Summary Display
@@ -348,6 +351,7 @@ export class OrderSummaryComponent {
   changeQuantity(itemId: string, step: number): void {
     const item = this.orderItems().find((i) => i.id === itemId);
     if (!item) return;
+    this.stockErrorProductId.set(null);
     this.orderService.setItemQuantity(itemId, item.quantity + step);
   }
 
@@ -360,7 +364,14 @@ export class OrderSummaryComponent {
   private async handleSubmitError(error: unknown): Promise<void> {
     const { code, params } = parseApiError(error);
     this.log.error('Order submission failed', undefined, { code, params });
-    const message = translateLoadError(this.translate, error);
+    const message =
+      code === 'INSUFFICIENT_STOCK'
+        ? this.translate.instant(
+            apiErrorKey(code),
+            withStockProductName(code, params, this.orderItems())
+          )
+        : translateLoadError(this.translate, error);
+    this.stockErrorProductId.set(code === 'INSUFFICIENT_STOCK' ? String(params['productId']) : null);
 
     const alert = await this.alertController.create({
       header: this.translate.instant('ORDER_SUMMARY.ERRORS.TITLE'),
