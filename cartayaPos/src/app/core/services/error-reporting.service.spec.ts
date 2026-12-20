@@ -34,7 +34,6 @@ describe('ErrorReportingService', () => {
     captureException: jest.Mock;
     addBreadcrumb: jest.Mock;
     withScope: jest.Mock;
-    addBreadcrumb: jest.Mock;
   };
 
   beforeEach(() => {
@@ -43,7 +42,6 @@ describe('ErrorReportingService', () => {
       captureException: jest.fn(),
       addBreadcrumb: jest.fn(),
       withScope: jest.fn().mockImplementation(mockWithScope),
-      addBreadcrumb: jest.fn(),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: SENTRY_CLIENT, useValue: Sentry as unknown as typeof SentryNs }],
