@@ -5,7 +5,9 @@ import { IonButton, IonContent, IonIcon, IonSpinner } from '@ionic/angular/stand
 import { TranslateModule } from '@ngx-translate/core';
 import { addIcons } from 'ionicons';
 import { checkmarkCircle } from 'ionicons/icons';
+import { AuthService } from '../../core/services/auth.service';
 import { Tenant } from '../../core/models/tenant.model';
+import { firstValueFrom } from 'rxjs';
 import { BusinessContextService } from '../../core/services/business-context.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { apiErrorKey, parseApiError } from '../../core/utils/api-error';
@@ -29,6 +31,10 @@ export class BusinessSelectionPage implements OnInit {
   private readonly tenantService = inject(TenantService);
   private readonly businessContext = inject(BusinessContextService);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+
+  /** Business the user was just removed from (null = none). */
+  readonly revokedName = this.businessContext.revokedBusinessName;
 
   readonly isLoading = signal(true);
   /** Translation key of the list-loading error (null = none) */
@@ -82,6 +88,21 @@ export class BusinessSelectionPage implements OnInit {
       this.loadErrorKey.set(BusinessSelectionPage.errorKeyFor(error));
       this.isLoading.set(false);
     }
+  }
+
+  /** Retry: re-validate the session first so memberships changed elsewhere are picked up. */
+  async retry(): Promise<void> {
+    this.isLoading.set(true);
+    try {
+      await firstValueFrom(this.authService.checkSession());
+    } catch {
+      // The tenants request below reports the failure
+    }
+    await this.load();
+  }
+
+  logout(): void {
+    this.authService.logout().subscribe();
   }
 
   onQueryInput(event: Event): void {

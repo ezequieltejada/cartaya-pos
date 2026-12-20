@@ -142,6 +142,16 @@ describe('BusinessContextService', () => {
       expect(posService.clearSelection).toHaveBeenCalled();
       expect(orderService.clearOrder).toHaveBeenCalled();
       expect(selectedTenant()).toBeNull();
+      expect(service.revokedBusinessName()).toBe('Cafe Central');
+    });
+
+    it('forgets the revoked notice once a business is selected', async () => {
+      await service.clearRevokedBusiness('Cafe Central');
+      expect(service.revokedBusinessName()).toBe('Cafe Central');
+
+      await service.selectBusiness(bar);
+
+      expect(service.revokedBusinessName()).toBeNull();
     });
 
     it('auto-selects the only business when nothing is stored', async () => {

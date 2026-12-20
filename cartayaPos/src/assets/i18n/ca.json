@@ -81,6 +81,8 @@
     "HANDLE_NOT_FOUND": "No hi ha cap negoci amb aquest identificador o no n'ets membre.",
     "EMPTY": "El teu compte encara no està vinculat a cap negoci.",
     "RETRY": "Torna-ho a provar",
+    "REVOKED": "El teu accés a {{name}} ha estat revocat.",
+    "LOGOUT": "Tanca la sessió",
     "CHANGE_BUSINESS": "Canvia de negoci",
     "ROLE_OWNER": "Propietari",
     "ROLE_EMPLOYEE": "Empleat"
