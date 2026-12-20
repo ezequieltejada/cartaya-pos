@@ -34,7 +34,7 @@ describe('ErrorReportingService', () => {
     captureException: jest.Mock;
     addBreadcrumb: jest.Mock;
     withScope: jest.Mock;
-    logger: Record<'debug' | 'info' | 'warn' | 'error', jest.Mock>;
+    addBreadcrumb: jest.Mock;
   };
 
   beforeEach(() => {
@@ -43,12 +43,7 @@ describe('ErrorReportingService', () => {
       captureException: jest.fn(),
       addBreadcrumb: jest.fn(),
       withScope: jest.fn().mockImplementation(mockWithScope),
-      logger: {
-        debug: jest.fn(),
-        info: jest.fn(),
-        warn: jest.fn(),
-        error: jest.fn(),
-      },
+      addBreadcrumb: jest.fn(),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: SENTRY_CLIENT, useValue: Sentry as unknown as typeof SentryNs }],
@@ -133,29 +128,45 @@ describe('ErrorReportingService', () => {
   });
 
   describe('captureLog', () => {
-    it('should send a structured log with the scope and flat attributes', () => {
+    it('should add a breadcrumb with flat data and never an event', () => {
       service.captureLog('debug', 'printer', 'connect attempt', {
         address: 'AA:BB',
-        retries: 2,
         printer: { name: 'P1' },
         failure: new Error('boom'),
       });
-
-      expect(Sentry.logger.debug).toHaveBeenCalledWith('[printer] connect attempt', {
-        scope: 'printer',
-        address: 'AA:BB',
-        retries: 2,
-        printer: '{"name":"P1"}',
-        failure: 'Error: boom',
-      });
-    });
-
-    it('should route each level to its own logger method', () => {
       service.captureLog('warn', 'printer', 'probe failed');
-      service.captureLog('error', 'printer', 'connect failed');
 
-      expect(Sentry.logger.warn).toHaveBeenCalledTimes(1);
-      expect(Sentry.logger.error).toHaveBeenCalledTimes(1);
+      expect(Sentry.addBreadcrumb).toHaveBeenNthCalledWith(1, {
+        category: 'printer',
+        message: 'connect attempt',
+        level: 'debug',
+        data: { address: 'AA:BB', printer: '{"name":"P1"}', failure: 'Error: boom' },
+      });
+      expect(Sentry.addBreadcrumb).toHaveBeenNthCalledWith(2, expect.objectContaining({ level: 'warning' }));
+      expect(Sentry.captureMessage).not.toHaveBeenCalled();
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logError', () => {
+    it('should report a stable message with a fingerprint and the HTTP details as tags/context', () => {
+      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      service.installConsoleErrorCapture();
+      const scope = { setLevel: jest.fn(), setTag: jest.fn(), setContext: jest.fn(), setFingerprint: jest.fn() };
+      Sentry.withScope.mockImplementation((cb: (s: typeof scope) => void) => cb(scope));
+      const error = new HttpErrorResponse({ status: 500, url: 'https://x/tenants/abc', error: { code: 'BOOM' } });
+
+      service.logError(['[tenant]', 'Failed to fetch user tenants', error], 'tenant', 'Failed to fetch user tenants', error);
+
+      expect(Sentry.captureMessage).toHaveBeenCalledTimes(1);
+      expect(Sentry.captureMessage).toHaveBeenCalledWith('[tenant] Failed to fetch user tenants');
+      expect(scope.setFingerprint).toHaveBeenCalledWith(['[tenant] Failed to fetch user tenants']);
+      expect(scope.setTag).toHaveBeenCalledWith('http_status', '500');
+      expect(scope.setContext).toHaveBeenCalledWith(
+        'logged_error',
+        expect.objectContaining({ url: 'https://x/tenants/abc', statusCode: 500 })
+      );
+      expect(consoleSpy).toHaveBeenCalled();
     });
   });
 });

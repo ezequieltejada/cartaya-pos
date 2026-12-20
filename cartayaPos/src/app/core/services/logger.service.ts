@@ -3,18 +3,18 @@ import { environment } from '../../../environments/environment';
 import { ErrorReportingService } from './error-reporting.service';
 
 export interface ScopedLogger {
-  /** Diagnostic detail. Development only: console + Rustrak Logs (debug). Silent in production. */
+  /** Diagnostic detail. Development only: console + breadcrumb. Silent in production. */
   trace(message: string, data?: Record<string, unknown>): void;
-  /** Recoverable problem. Same destinations as `trace`, level warning in the console. */
+  /** Recoverable problem. Same destinations as `trace`. */
   warn(message: string, data?: unknown): void;
-  /** Failure. Always logged; `console.error` becomes a Rustrak issue (ErrorReportingService), plus a log entry in development. */
+  /** Failure. Always logged; reported as one Rustrak issue per `[scope] message` (details in tags/context). */
   error(message: string, error?: unknown, data?: Record<string, unknown>): void;
 }
 
 /**
  * Central logging policy:
- * - development: traces, warnings and errors go to the console and to Rustrak;
- * - production: only errors (console + Rustrak).
+ * - development: traces and warnings go to the console and become breadcrumbs (never issues);
+ * - production: only errors (console + Rustrak issue).
  *
  * Messages must be static strings; put variable values in `data` so Rustrak groups repeated
  * events instead of creating one issue per value.
@@ -43,12 +43,13 @@ export class LoggerService {
         this.reporting.captureLog('warn', name, message, data === undefined ? {} : { detail: data });
       },
       error: (message, error, data) => {
-        // console.error is already captured as an issue in Rustrak (installConsoleErrorCapture).
-        console.error(tag, message, ...(error !== undefined ? [error] : []), ...(data ? [data] : []));
-        if (verbose) {
-          // Development: also keep the failure in the Logs timeline next to the traces.
-          this.reporting.captureLog('error', name, message, { ...(data ?? {}), ...(error !== undefined ? { error } : {}) });
-        }
+        this.reporting.logError(
+          [tag, message, ...(error !== undefined ? [error] : []), ...(data ? [data] : [])],
+          name,
+          message,
+          error,
+          data
+        );
       },
     };
   }

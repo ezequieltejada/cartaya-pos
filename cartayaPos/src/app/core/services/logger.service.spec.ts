@@ -10,7 +10,7 @@ describe('LoggerService', () => {
   const originalProduction = environment.production;
 
   beforeEach(() => {
-    reporting = createSpyObj('ErrorReportingService', ['captureLog']);
+    reporting = createSpyObj('ErrorReportingService', ['captureLog', 'logError']);
     TestBed.configureTestingModule({
       providers: [{ provide: ErrorReportingService, useValue: reporting }],
     });
@@ -60,20 +60,18 @@ describe('LoggerService', () => {
     });
   });
 
-  it('should always log errors through console.error (an issue in Rustrak)', () => {
+  it('should report errors through logError with the console arguments, in production too', () => {
     (environment as { production: boolean }).production = true;
     const failure = new Error('boom');
     logger.scope('printer').error('connect failed', failure, { address: 'AA:BB' });
 
-    expect(console.error).toHaveBeenCalledWith('[printer]', 'connect failed', failure, { address: 'AA:BB' });
+    expect(reporting.logError).toHaveBeenCalledWith(
+      ['[printer]', 'connect failed', failure, { address: 'AA:BB' }],
+      'printer',
+      'connect failed',
+      failure,
+      { address: 'AA:BB' }
+    );
     expect(reporting.captureLog).not.toHaveBeenCalled();
-  });
-
-  it('should also add errors to the Logs timeline in development', () => {
-    (environment as { production: boolean }).production = false;
-    const failure = new Error('boom');
-    logger.scope('printer').error('connect failed', failure);
-
-    expect(reporting.captureLog).toHaveBeenCalledWith('error', 'printer', 'connect failed', { error: failure });
   });
 });
