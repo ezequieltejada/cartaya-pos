@@ -15,11 +15,22 @@ export const THERMAL_PRINTER = new InjectionToken<typeof CapacitorThermalPrinter
 });
 
 /**
+ * Whether the native thermal printer plugin exists on this platform. It has no web
+ * implementation, so on web every call would reject with UNIMPLEMENTED. Injected so
+ * specs can force either value.
+ */
+export const PRINTER_SUPPORTED = new InjectionToken<boolean>('PRINTER_SUPPORTED', {
+  providedIn: 'root',
+  factory: () => Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('CapacitorThermalPrinter'),
+});
+
+/**
  * Minimum Android version that requires the new BLUETOOTH_SCAN / BLUETOOTH_CONNECT
  * runtime permissions (Android 12, as reported by Device.getInfo().osVersion).
  * Note: this is the Android *version* number (12), not the API level (31).
  */
 const ANDROID_12_VERSION = 12;
+const UNSUPPORTED_MESSAGE = 'Printing is not available on this platform';
 const CONNECTION_STATUS_POLL_INTERVAL_MS = 2000;
 
 export type PrinterStatus = 'connected' | 'found-not-connected' | 'not-found';
@@ -100,6 +111,8 @@ export class Printer implements OnDestroy {
 
   ngZone = inject(NgZone);
   private readonly thermal = inject(THERMAL_PRINTER);
+  /** False on web: the thermal printer plugin is not available there. */
+  readonly supported = inject(PRINTER_SUPPORTED);
   private readonly capApp = inject(CAPACITOR_APP);
   private readonly log = inject(LoggerService).scope('printer');
 
@@ -112,6 +125,9 @@ export class Printer implements OnDestroy {
   }
 
   private async ensureNativeLifecycleReady(): Promise<void> {
+    if (!this.supported) {
+      return;
+    }
     await Promise.all([
       this.initializeConnectionListeners(),
       this.initializeAppStateListener(),
@@ -334,6 +350,9 @@ export class Printer implements OnDestroy {
   }
 
   private async connectOrThrow(address: string): Promise<void> {
+    if (!this.supported) {
+      throw this.createConnectionError(UNSUPPORTED_MESSAGE);
+    }
     await this.ensureNativeLifecycleReady();
     this.clearConnectionError();
 
@@ -565,6 +584,10 @@ export class Printer implements OnDestroy {
    *                           If false, indicates device disconnection (will attempt reconnect on next order).
    */
   async disconnect(manualDisconnect: boolean = true): Promise<void> {
+    if (!this.supported) {
+      this.isConnected = false;
+      return;
+    }
     try {
       await this.ensureNativeLifecycleReady();
       this.log.trace('disconnect() called', { manualDisconnect });
@@ -585,6 +608,10 @@ export class Printer implements OnDestroy {
   // ---------------------------------------------------------------------------
 
   async scanForPrinters() {
+    if (!this.supported) {
+      this.log.trace('scanForPrinters() skipped: printer plugin unavailable on this platform');
+      return;
+    }
     await this.ensureNativeLifecycleReady();
     this.log.trace('scanForPrinters() entered');
     this.permissionError = null;
@@ -824,6 +851,9 @@ export class Printer implements OnDestroy {
   }
 
   async printSample() {
+    if (!this.supported) {
+      return;
+    }
     if (!this.selectedPrinter) {
       this.log.warn('printSample() – no printer selected');
       return;
@@ -853,6 +883,9 @@ export class Printer implements OnDestroy {
    * @param receiptContent - The formatted receipt content to print
    */
   async printReceipt(receiptContent: string): Promise<void> {
+    if (!this.supported) {
+      throw new Error(UNSUPPORTED_MESSAGE);
+    }
     if (!this.selectedPrinter) {
       throw new Error('No printer selected');
     }
