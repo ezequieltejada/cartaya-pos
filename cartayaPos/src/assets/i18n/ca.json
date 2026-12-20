@@ -124,6 +124,7 @@
     "ITEM_UPDATED": "Article actualitzat"
   },
   "ORDER_SUMMARY": {
+    "WITHOUT_MODIFIER": "Sense {{name}}",
     "TITLE": "Resum de la Comanda",
     "SUBTOTAL": "Subtotal",
     "TOTAL": "Total",

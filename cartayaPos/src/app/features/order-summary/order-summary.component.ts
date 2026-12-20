@@ -170,7 +170,11 @@ export class OrderSummaryComponent {
     const itemsText = this.orderItems()
       .map((item) => {
         const qty = item.quantity > 1 ? `${item.quantity} × ` : '';
-        return `${qty}${item.productName} - ${this.moneyService.format(item.subtotal ?? 0)}`;
+        const removed = item.modifiers
+          .filter((m) => m.quantity === 0)
+          .map((m) => `\n  – ${this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: m.name })}`)
+          .join('');
+        return `${qty}${item.productName} - ${this.moneyService.format(item.subtotal ?? 0)}${removed}`;
       })
       .join('\n');
 

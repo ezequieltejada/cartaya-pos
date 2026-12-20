@@ -124,6 +124,7 @@
     "ITEM_UPDATED": "Item updated"
   },
   "ORDER_SUMMARY": {
+    "WITHOUT_MODIFIER": "No {{name}}",
     "TITLE": "Order Summary",
     "SUBTOTAL": "Subtotal",
     "TOTAL": "Total",

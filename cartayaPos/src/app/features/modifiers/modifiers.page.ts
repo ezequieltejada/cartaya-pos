@@ -119,7 +119,7 @@ export const DEFAULT_MAX_MODIFIER_QUANTITY = 10;
                 <span class="type-body-sm mod__price" [class.mod__price--negative]="modifier.priceDelta < 0">
                   {{ formatPriceDelta(modifier.priceDelta) }}
                 </span>
-                <span class="type-body-sm mod__included" *ngIf="getIncludedQuantityText(modifier)">
+                <span class="type-body-sm mod__included" *ngIf="getIncludedQuantityText(modifier) && !getQuantityBreakdown(modifier)">
                   {{ getIncludedQuantityText(modifier) }}
                 </span>
                 <span class="type-body-sm mod__breakdown" aria-live="polite" *ngIf="getQuantityBreakdown(modifier)">
@@ -522,11 +522,12 @@ export class ModifiersPage implements OnInit, OnDestroy {
        return;
      }
 
-      // Build SelectedModifier array from Map (only include quantities > 0)
+      // Build SelectedModifier array from Map (quantities > 0, plus removed default ingredients)
       const selectedModifiers: SelectedModifier[] = [];
       this.selectedModifiers().forEach((quantity, modifierId) => {
-        if (quantity > 0) {
-          const modifier = this.modifiersList().find((m) => m.id === modifierId);
+        const modifier = this.modifiersList().find((m) => m.id === modifierId);
+        // Keep quantity 0 only for default ingredients: it records an explicit removal ("Sin X")
+        if (quantity > 0 || modifier?.default) {
             if (modifier) {
               selectedModifiers.push({
                 modifierId: modifier.id,
