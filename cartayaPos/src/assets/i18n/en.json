@@ -1,5 +1,6 @@
 {
   "COMMON": {
+    "TENANT_UNAVAILABLE": "This business is no longer available. Choose another one.",
     "BUTTONS": {
       "CANCEL": "Cancel",
       "CONFIRM": "Confirm",

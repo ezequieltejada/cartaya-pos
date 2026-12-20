@@ -1,19 +1,40 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../environments/environment';
 import { TenantSettings } from '../models/tenant-settings.model';
 import { UserSettings } from '../models/user.model';
+import { BusinessContextService } from './business-context.service';
+import { NotificationService } from './notification.service';
 import { SettingsService } from './settings.service';
+import { TenantService } from './tenant.service';
 
 describe('SettingsService', () => {
   let service: SettingsService;
   let httpMock: HttpTestingController;
   const apiUrl = `${environment.apiUrl}/api`;
 
+  let tenantService: { getCurrentTenantId: jest.Mock };
+  let businessContext: { clearBusiness: jest.Mock };
+  let notifications: { warning: jest.Mock };
+  let router: { navigate: jest.Mock };
+
   beforeEach(() => {
+    tenantService = { getCurrentTenantId: jest.fn().mockReturnValue('tenant-123') };
+    businessContext = { clearBusiness: jest.fn().mockResolvedValue(undefined) };
+    notifications = { warning: jest.fn().mockResolvedValue(undefined) };
+    router = { navigate: jest.fn().mockResolvedValue(true) };
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      providers: [SettingsService]
+      providers: [
+        SettingsService,
+        { provide: TenantService, useValue: tenantService },
+        { provide: BusinessContextService, useValue: businessContext },
+        { provide: NotificationService, useValue: notifications },
+        { provide: Router, useValue: router },
+        { provide: TranslateService, useValue: { instant: (k: string) => k } },
+      ]
     });
 
     service = TestBed.inject(SettingsService);
@@ -69,6 +90,64 @@ describe('SettingsService', () => {
         req.flush({ message: 'Not found' }, { status: 404, statusText: 'Not Found' });
 
         expect(console.error).toHaveBeenCalled();
+      });
+    });
+
+    describe('loadTenantSettings() when the tenant is gone', () => {
+      const flush = async (status: number, body: object): Promise<void> => {
+        service.loadTenantSettings('tenant-123');
+        httpMock
+          .expectOne(`${apiUrl}/tenants/tenant-123/settings`)
+          .flush(body, { status, statusText: 'x' });
+        await new Promise((r) => setTimeout(r));
+      };
+
+      beforeEach(() => {
+        jest.spyOn(console, 'error').mockImplementation();
+        jest.spyOn(console, 'warn').mockImplementation();
+        localStorage.setItem('tenantSettings:tenant-123', '{"timezone":"UTC","currency":"USD"}');
+      });
+
+      it.each([
+        [404, { error: 'Tenant not found', code: 'TENANT_NOT_FOUND' }],
+        [403, { error: 'Forbidden', code: 'MISSING_PERMISSIONS' }],
+      ])('clears the selection, warns and goes to business selection on %s', async (status, body) => {
+        await flush(status, body);
+
+        expect(businessContext.clearBusiness).toHaveBeenCalled();
+        expect(notifications.warning).toHaveBeenCalledWith('COMMON.TENANT_UNAVAILABLE');
+        expect(router.navigate).toHaveBeenCalledWith(['/business-selection'], { replaceUrl: true });
+        expect(localStorage.getItem('tenantSettings:tenant-123')).toBeNull();
+        expect(service.getSettings()).toBeNull();
+      });
+
+      it('does not emit an error event', async () => {
+        await flush(404, { error: 'Tenant not found', code: 'TENANT_NOT_FOUND' });
+
+        expect(console.error).not.toHaveBeenCalled();
+      });
+
+      it('ignores the response when the user already switched business', async () => {
+        tenantService.getCurrentTenantId.mockReturnValue('other-tenant');
+
+        await flush(404, { error: 'Tenant not found', code: 'TENANT_NOT_FOUND' });
+
+        expect(businessContext.clearBusiness).not.toHaveBeenCalled();
+        expect(router.navigate).not.toHaveBeenCalled();
+      });
+
+      it('keeps the selection on other errors (500, offline)', async () => {
+        await flush(500, { code: 'INTERNAL_ERROR' });
+
+        expect(businessContext.clearBusiness).not.toHaveBeenCalled();
+        expect(router.navigate).not.toHaveBeenCalled();
+        expect(console.error).toHaveBeenCalled();
+      });
+
+      it('keeps the selection on a 404 that is not TENANT_NOT_FOUND', async () => {
+        await flush(404, { code: 'ROUTE_NOT_FOUND' });
+
+        expect(businessContext.clearBusiness).not.toHaveBeenCalled();
       });
     });
 
