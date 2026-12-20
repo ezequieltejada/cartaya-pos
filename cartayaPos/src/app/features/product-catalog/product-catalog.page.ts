@@ -148,13 +148,16 @@ export class ProductCatalogPage implements OnInit, OnDestroy {
    * Transforms categories to include product count and sorts alphabetically
    */
   categoriesWithCount = computed(() => {
-    return this.categoryService.sortedCategories().map((category) => ({
-      id: category.id,
-      name: category.name,
-      productCount: this.productService.products().filter(
-        (p) => p.category?.categoryId === category.id
-      ).length,
-    }));
+    const products = this.productService.products();
+    return this.categoryService
+      .sortedCategories()
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+        productCount: products.filter((p) => p.category?.categoryId === category.id).length,
+      }))
+      // Empty categories are noise for the cashier
+      .filter((category) => category.productCount > 0);
   });
 
   searchQuery = '';

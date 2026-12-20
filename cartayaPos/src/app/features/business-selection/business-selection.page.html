@@ -34,6 +34,7 @@
         } @else if (tenants().length === 0) {
           <div class="biz__state">
             <p class="type-body">{{ 'BUSINESS_SELECTION.EMPTY' | translate }}</p>
+            <p class="type-body-sm biz__muted">{{ 'BUSINESS_SELECTION.EMPTY_HINT' | translate }}</p>
             <ion-button fill="outline" (click)="retry()">
               {{ 'BUSINESS_SELECTION.RETRY' | translate }}
             </ion-button>
