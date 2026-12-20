@@ -2,10 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { of } from 'rxjs';
 import { TranslateModule } from '@ngx-translate/core';
 
 import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
 import { Tenant } from '../../core/models/tenant.model';
+import { AuthService } from '../../core/services/auth.service';
 import { BusinessContextService } from '../../core/services/business-context.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { BusinessSelectionPage } from './business-selection.page';
@@ -19,6 +21,8 @@ describe('BusinessSelectionPage', () => {
   let router: { navigate: jest.Mock };
   let tenantService: SpyObj<TenantService>;
   let businessContext: SpyObj<BusinessContextService>;
+  let authService: SpyObj<AuthService>;
+  let revokedName: ReturnType<typeof signal<string | null>>;
   let userTenants: ReturnType<typeof signal<Tenant[]>>;
   let selectedTenant: ReturnType<typeof signal<Tenant | null>>;
 
@@ -72,10 +76,16 @@ describe('BusinessSelectionPage', () => {
     );
     tenantService.getSelectedTenant.mockImplementation(() => selectedTenant());
 
-    businessContext = createSpyObj<BusinessContextService>('BusinessContextService', [
-      'selectBusiness',
-      'refresh',
-    ]);
+    revokedName = signal<string | null>(null);
+    authService = createSpyObj<AuthService>('AuthService', ['checkSession', 'logout']);
+    authService.checkSession.mockReturnValue(of(null));
+    authService.logout.mockReturnValue(of(undefined) as ReturnType<AuthService['logout']>);
+
+    businessContext = createSpyObj<BusinessContextService>(
+      'BusinessContextService',
+      ['selectBusiness', 'refresh'],
+      { revokedBusinessName: revokedName }
+    );
     businessContext.selectBusiness.mockImplementation(async () => undefined);
     businessContext.refresh.mockImplementation(async () => {
       try {
@@ -92,7 +102,42 @@ describe('BusinessSelectionPage', () => {
         { provide: Router, useValue: router },
         { provide: TenantService, useValue: tenantService },
         { provide: BusinessContextService, useValue: businessContext },
+        { provide: AuthService, useValue: authService },
       ],
+    });
+  });
+
+  describe('membership changes', () => {
+    it('Retry re-checks the session and then refetches the businesses', async () => {
+      await create([]);
+      tenantService.fetchUserTenants.mockClear();
+      tenantService.fetchUserTenants.mockImplementation(async () => {
+        userTenants.set([cafe, bar]);
+        return [cafe, bar];
+      });
+
+      clickByText('BUSINESS_SELECTION.RETRY');
+      await settle();
+
+      expect(authService.checkSession).toHaveBeenCalled();
+      expect(tenantService.fetchUserTenants).toHaveBeenCalledTimes(1);
+      expect(text()).toContain('Cafe Central');
+    });
+
+    it('explains a revoked business and offers logout', async () => {
+      revokedName.set('Café La Ñapa & Co.');
+      await create([]);
+
+      expect(text()).toContain('BUSINESS_SELECTION.REVOKED');
+      clickByText('BUSINESS_SELECTION.LOGOUT');
+      expect(authService.logout).toHaveBeenCalled();
+    });
+
+    it('offers logout on the empty state', async () => {
+      await create([]);
+
+      expect(text()).toContain('BUSINESS_SELECTION.EMPTY');
+      expect(text()).toContain('BUSINESS_SELECTION.LOGOUT');
     });
   });
 

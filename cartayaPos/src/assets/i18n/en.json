@@ -81,6 +81,8 @@
     "HANDLE_NOT_FOUND": "No business with that handle, or you're not a member of it.",
     "EMPTY": "Your account isn't linked to any business yet.",
     "RETRY": "Retry",
+    "REVOKED": "Your access to {{name}} was revoked.",
+    "LOGOUT": "Log out",
     "CHANGE_BUSINESS": "Change business",
     "ROLE_OWNER": "Owner",
     "ROLE_EMPLOYEE": "Employee"

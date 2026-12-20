@@ -36,7 +36,7 @@ export class TenantService {
     this.isLoading.set(true);
     try {
       const response = await firstValueFrom(
-        this.httpClient.get<{ data: Tenant[] }>(`${this.API_URL}/tenants`)
+        this.httpClient.get<{ data: Tenant[] }>(`${this.API_URL}/tenants`, { cache: 'no-store' })
       );
       this.userTenants.set(response.data);
       return response.data;
