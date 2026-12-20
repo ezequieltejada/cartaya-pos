@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, switchMap, tap, throwError, timeout } from 'rxjs';
+import { Observable, catchError, switchMap, tap, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User } from '../models/user.model';
 import { isTransientError } from '../utils/transient-error';
@@ -10,15 +10,6 @@ import { LoggerService } from './logger.service';
 import { ProductService } from './product.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
-
-/**
- * Authentication tokens interface
- * Contains access token (short-lived) and refresh token (long-lived)
- */
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-}
 
 /**
  * Authentication Service
@@ -40,7 +31,8 @@ export class AuthService {
 
   private readonly API_URL = `${environment.apiUrl}/api`;
   private readonly ACCESS_TOKEN_KEY = 'access_token';
-  private readonly REFRESH_TOKEN_KEY = 'refresh_token';
+  /** Written by older app versions; only removed now. */
+  private readonly LEGACY_REFRESH_TOKEN_KEY = 'refresh_token';
   private readonly USER_KEY = 'currentUser';
   private readonly SESSION_CHECK_TIMEOUT_MS = 8000;
 
@@ -48,7 +40,6 @@ export class AuthService {
   readonly currentUser = signal<User | null>(null);
   readonly isLoading = signal(false);
   private readonly accessToken = signal<string | null>(null);
-  private readonly refreshToken = signal<string | null>(null);
 
   /**
    * True once the startup session check has finished (successfully or not).
@@ -68,40 +59,24 @@ export class AuthService {
   }
 
   /**
-   * Get the current refresh token
-   * Used for token refresh operations
+   * Set the session token in memory and storage
+   * BetterAuth's bearer token is the session token: there is no separate access/refresh pair
    */
-  getRefreshToken(): string | null {
-    return this.refreshToken();
+  private async setAccessToken(token: string): Promise<void> {
+    this.accessToken.set(token);
+    await this.storageService.set(this.ACCESS_TOKEN_KEY, token);
   }
 
   /**
-   * Set tokens in memory and storage
-   * Stores tokens securely for persistence across app restarts
-   */
-  private async setTokens(tokens: AuthTokens): Promise<void> {
-    this.accessToken.set(tokens.accessToken);
-    this.refreshToken.set(tokens.refreshToken);
-    await Promise.all([
-      this.storageService.set(this.ACCESS_TOKEN_KEY, tokens.accessToken),
-      this.storageService.set(this.REFRESH_TOKEN_KEY, tokens.refreshToken),
-    ]);
-  }
-
-  /**
-   * Load tokens from storage
+   * Load the session token from storage
    * Called on app initialization to restore authentication state
    */
   async loadTokensFromStorage(): Promise<void> {
     try {
-      const [accessToken, refreshToken] = await Promise.all([
-        this.storageService.get<string>(this.ACCESS_TOKEN_KEY),
-        this.storageService.get<string>(this.REFRESH_TOKEN_KEY),
-      ]);
-      
-      if (accessToken && refreshToken) {
+      const accessToken = await this.storageService.get<string>(this.ACCESS_TOKEN_KEY);
+
+      if (accessToken) {
         this.accessToken.set(accessToken);
-        this.refreshToken.set(refreshToken);
       }
     } catch (error) {
       this.log.error('Failed to load tokens from storage', error);
@@ -113,10 +88,9 @@ export class AuthService {
    */
   private async clearTokens(): Promise<void> {
     this.accessToken.set(null);
-    this.refreshToken.set(null);
     await Promise.all([
       this.storageService.remove(this.ACCESS_TOKEN_KEY),
-      this.storageService.remove(this.REFRESH_TOKEN_KEY),
+      this.storageService.remove(this.LEGACY_REFRESH_TOKEN_KEY),
     ]);
   }
 
@@ -147,12 +121,7 @@ export class AuthService {
 
           this.currentUser.set(user);
 
-          // Store both access and refresh tokens
-          // BetterAuth returns a single token that serves both purposes
-          await this.setTokens({
-            accessToken: token,
-            refreshToken: token,
-          });
+          await this.setAccessToken(token);
           
           // Store user for later use
           await this.storageService.set(this.USER_KEY, user);
@@ -194,57 +163,6 @@ export class AuthService {
         });
       })
     );
-  }
-
-  /**
-   * Refresh access token using refresh token
-   * Called when access token expires (401 error)
-   * Returns new tokens from response header and updates storage
-   */
-  refreshAccessToken(): Observable<AuthTokens> {
-    const currentRefreshToken = this.refreshToken();
-    
-    if (!currentRefreshToken) {
-      return throwError(() => new Error('No refresh token available'));
-    }
-
-    return this.httpClient
-      .post<void>(
-        `${this.API_URL}/auth/refresh-token`,
-        { refreshToken: currentRefreshToken },
-        { observe: 'response' } // Need full response to access headers
-      )
-      .pipe(
-        tap(async (response) => {
-          // Extract Bearer token from response header
-          const bearerToken = response.headers.get('set-auth-token');
-          
-          if (!bearerToken) {
-            throw new Error('No authentication token in refresh response');
-          }
-
-          await this.setTokens({
-            accessToken: bearerToken,
-            refreshToken: bearerToken,
-          });
-        }),
-        map((response) => {
-          const bearerToken = response.headers.get('set-auth-token')!;
-          return {
-            accessToken: bearerToken,
-            refreshToken: bearerToken,
-          };
-        }),
-        catchError((error) => {
-          this.log.error('Failed to refresh token', error);
-          // A rejected refresh ends the session; an unreachable API does not
-          if (!isTransientError(error)) {
-            this.clearSession();
-            this.router.navigate(['/auth/login'], { replaceUrl: true });
-          }
-          return throwError(() => error);
-        })
-      );
   }
 
   /**

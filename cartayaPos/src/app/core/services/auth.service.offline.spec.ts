@@ -16,11 +16,9 @@ import { ProductService } from './product.service';
 import { StorageService } from './storage.service';
 import { TenantService } from './tenant.service';
 import { TranslateService } from '@ngx-translate/core';
-import { TimeoutError, throwError } from 'rxjs';
 
 const API = `${environment.apiUrl}/api`;
 const SESSION = `${API}/auth/get-session`;
-const REFRESH = `${API}/auth/refresh-token`;
 
 describe('AuthService without a reachable API', () => {
   const user = (name: string): User => ({
@@ -62,7 +60,7 @@ describe('AuthService without a reachable API', () => {
     http = TestBed.inject(HttpTestingController);
   }
 
-  const tokens = { access_token: 'token-1', refresh_token: 'token-1' };
+  const tokens = { access_token: 'token-1' };
   const signedIn = { ...tokens, currentUser: cachedUser };
   const status = (code: number) => ({ status: code, statusText: `status ${code}` });
 
@@ -163,12 +161,11 @@ describe('AuthService without a reachable API', () => {
       expect(storage.data.has('currentUser')).toBe(false);
     }
 
-    it.each([401, 403])('signs out on 401 when the refresh is rejected with %i', fakeAsync((refreshCode: number) => {
-      setup(signedIn);
+    it('signs out on 401 and purges the legacy refresh token', fakeAsync(() => {
+      setup({ ...signedIn, refresh_token: 'token-1' });
       const outcome = startCheck();
 
       fail(SESSION, 401);
-      fail(REFRESH, refreshCode);
 
       expectSignedOut(outcome);
     }));
@@ -206,145 +203,23 @@ describe('AuthService without a reachable API', () => {
     expect(storage.data.get('currentUser')).toEqual(user('Fresh'));
   }));
 
-  describe('token refresh', () => {
-    function expectSessionKept(): void {
-      expect(service.getAccessToken()).toBe('token-1');
-      expect(service.getRefreshToken()).toBe('token-1');
-      expect(storage.data.get('access_token')).toBe('token-1');
-      expect(storage.data.get('refresh_token')).toBe('token-1');
-      expect(storage.data.get('currentUser')).toEqual(cachedUser);
-      expect(router.navigate).not.toHaveBeenCalled();
-      expect(notifications.warning).not.toHaveBeenCalled();
-      expect(notifications.error).not.toHaveBeenCalled();
-    }
+  it('ends the session and goes to login when a request is rejected with 401', fakeAsync(() => {
+    setup(signedIn);
+    void service.loadTokensFromStorage();
+    tick();
+    service.currentUser.set(cachedUser);
+    const outcome: { error?: { status?: number } } = {};
+    TestBed.inject(HttpClient)
+      .get(`${API}/tenants`)
+      .subscribe({ error: (error) => (outcome.error = error) });
 
-    function requestThatNeedsRefresh(extra: HttpInterceptorFn[] = []) {
-      setup(signedIn, extra);
-      void service.loadTokensFromStorage();
-      tick();
-      service.currentUser.set(cachedUser);
-      const outcome: { error?: { status?: number } } = {};
-      TestBed.inject(HttpClient)
-        .get(`${API}/tenants`)
-        .subscribe({ error: (error) => (outcome.error = error) });
-      fail(`${API}/tenants`, 401);
-      return outcome;
-    }
+    fail(`${API}/tenants`, 401);
 
-    it.each([0, 408, 429, 500, 503])('keeps the session when the refresh fails with status %i', fakeAsync((code: number) => {
-      const outcome = requestThatNeedsRefresh();
-
-      fail(REFRESH, code);
-
-      expect(outcome.error?.status).toBe(code);
-      expect(service.currentUser()).toEqual(cachedUser);
-      expectSessionKept();
-    }));
-
-    it('keeps the session when the refresh fails with a TimeoutError', fakeAsync(() => {
-      const refreshTimesOut: HttpInterceptorFn = (req, next) =>
-        req.url === REFRESH ? throwError(() => new TimeoutError()) : next(req);
-
-      const outcome = requestThatNeedsRefresh([refreshTimesOut]);
-      tick();
-
-      expect(outcome.error).toBeInstanceOf(TimeoutError);
-      expect(service.currentUser()).toEqual(cachedUser);
-      expectSessionKept();
-    }));
-
-    /** Two requests rejected with 401: the first starts the refresh, the second waits for it. */
-    function twoRequestsNeedingOneRefresh() {
-      const outcomes = [{}, {}] as { body?: unknown; error?: unknown }[];
-      const client = TestBed.inject(HttpClient);
-      outcomes.forEach((outcome, index) =>
-        client.get(`${API}/queued/${index}`).subscribe({
-          next: (body) => (outcome.body = body),
-          error: (error) => (outcome.error = error),
-        })
-      );
-      fail(`${API}/queued/0`, 401);
-      fail(`${API}/queued/1`, 401);
-      return outcomes;
-    }
-
-    function signedInWithTokensLoaded(): void {
-      setup(signedIn);
-      void service.loadTokensFromStorage();
-      tick();
-      service.currentUser.set(cachedUser);
-    }
-
-    it.each([0, 408, 429, 503, 401, 403])(
-      'errors the requests waiting on a refresh that fails with status %i',
-      fakeAsync((code: number) => {
-        signedInWithTokensLoaded();
-        const [first, queued] = twoRequestsNeedingOneRefresh();
-
-        fail(REFRESH, code);
-
-        expect(first.error).toBeDefined();
-        expect(queued.error).toBeDefined();
-      })
-    );
-
-    it('can refresh again, for waiting requests too, after a transient refresh failure', fakeAsync(() => {
-      signedInWithTokensLoaded();
-      twoRequestsNeedingOneRefresh();
-      fail(REFRESH, 503);
-
-      const outcomes = twoRequestsNeedingOneRefresh();
-      http.expectOne(REFRESH).flush(null, { headers: { 'set-auth-token': 'token-2' } });
-      tick();
-      for (const request of http.match((r) => r.url.startsWith(`${API}/queued/`))) {
-        expect(request.request.headers.get('Authorization')).toBe('Bearer token-2');
-        request.flush({ ok: true });
-      }
-      tick();
-
-      expect(outcomes).toEqual([{ body: { ok: true } }, { body: { ok: true } }]);
-    }));
-
-    it.each([400, 401, 403])('ends the session when the refresh is rejected with %i', fakeAsync((code: number) => {
-      requestThatNeedsRefresh();
-
-      fail(REFRESH, code);
-
-      expect(service.currentUser()).toBeNull();
-      expect(storage.data.has('access_token')).toBe(false);
-      expect(storage.data.has('currentUser')).toBe(false);
-      expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
-    }));
-
-    it.each([0, 503])(
-      'restores the stored user when get-session is 401 and the refresh fails with status %i',
-      fakeAsync((code: number) => {
-        setup(signedIn);
-        const outcome = startCheck();
-
-        fail(SESSION, 401);
-        fail(REFRESH, code);
-
-        expect(outcome).toEqual({ user: cachedUser });
-        expectSessionKept();
-      })
-    );
-
-    it('starts a new refresh after the startup timeout abandoned an unanswered one', fakeAsync(() => {
-      setup(signedIn);
-      const startup = startCheck();
-      fail(SESSION, 401);
-      http.expectOne(REFRESH);
-      tick(8000);
-      expect(startup).toEqual({ user: cachedUser });
-
-      TestBed.inject(HttpClient)
-        .get(`${API}/tenants`)
-        .subscribe({ error: () => undefined });
-      fail(`${API}/tenants`, 401);
-
-      const refreshes = http.match(REFRESH);
-      expect(refreshes.filter((request) => !request.cancelled)).toHaveLength(1);
-    }));
-  });
+    expect(outcome.error?.status).toBe(401);
+    expect(service.currentUser()).toBeNull();
+    expect(service.getAccessToken()).toBeNull();
+    expect(storage.data.has('access_token')).toBe(false);
+    expect(storage.data.has('currentUser')).toBe(false);
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/login'], { replaceUrl: true });
+  }));
 });

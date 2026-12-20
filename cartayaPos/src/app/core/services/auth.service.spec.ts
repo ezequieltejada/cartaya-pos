@@ -93,7 +93,7 @@ describe('AuthService', () => {
       expect(service.currentUser()).toEqual(mockUser);
       expect(service.getAccessToken()).toBe('token-1');
       expect(storageService.set).toHaveBeenCalledWith('access_token', 'token-1');
-      expect(storageService.set).toHaveBeenCalledWith('refresh_token', 'token-1');
+      expect(storageService.set).not.toHaveBeenCalledWith('refresh_token', expect.anything());
       expect(storageService.set).toHaveBeenCalledWith('currentUser', mockUser);
     });
 
@@ -154,7 +154,7 @@ describe('AuthService', () => {
     describe('with a stored token', () => {
       beforeEach(() => {
         storageService.get.mockImplementation(((key: string) =>
-          Promise.resolve(key === 'access_token' || key === 'refresh_token' ? 'stored-token' : null)) as never);
+          Promise.resolve(key === 'access_token' ? 'stored-token' : null)) as never);
       });
 
       it('should return the current user when the session is valid', async () => {
