@@ -12,7 +12,8 @@ import { PosService } from '../../core/services/pos.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { ProductService } from '../../core/services/product.service';
 import { SettingsService } from '../../core/services/settings.service';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
+import en from '../../../assets/i18n/en.json';
 import { Printer } from '../../services/printer';
 import { OrderSummaryComponent } from './order-summary.component';
 import { createSpyObj, SpyObj } from '../../../testing/spy-obj';
@@ -632,6 +633,12 @@ describe('OrderSummaryComponent', () => {
      });
 
      describe('formatModifierPrice', () => {
+       beforeEach(() => {
+         const translate = TestBed.inject(TranslateService);
+         translate.setTranslation('en', en);
+         translate.use('en');
+       });
+
        it('should return "(included)" when charge is 0', () => {
          // Setup: Modifier fully covered by includedQuantity
          const modifier: SelectedModifier = {
@@ -720,6 +727,30 @@ describe('OrderSummaryComponent', () => {
 
          // Assert
          expect(formatted).toEqual('(included)');
+       });
+
+       it('should show the included count when more than included is selected at no charge', () => {
+         const modifier: SelectedModifier = {
+           modifierId: 'mod-sugar',
+           name: 'Sugar',
+           priceDelta: 0,
+           quantity: 3,
+           includedQuantity: 1,
+         };
+
+         expect(component.formatModifierPrice(modifier)).toEqual('(1 included)');
+       });
+
+       it('should show the included count together with the charge', () => {
+         const modifier: SelectedModifier = {
+           modifierId: 'mod-sugar',
+           name: 'Sugar',
+           priceDelta: 1,
+           quantity: 3,
+           includedQuantity: 1,
+         };
+
+         expect(component.formatModifierPrice(modifier)).toMatch(/^\(1 included, \+\$2\.00\)$/);
        });
 
        it('should handle real-world scenario: Jamon with includedQuantity=1', () => {
