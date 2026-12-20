@@ -100,7 +100,10 @@
     "CATEGORY_FILTER": "Categoria",
     "ALL_CATEGORIES": "Totes les Categories",
     "EMPTY_CATEGORY": "buida",
-    "PRICE_NOT_AVAILABLE": "Preu no disponible"
+    "PRICE_NOT_AVAILABLE": "Preu no disponible",
+    "OUT_OF_STOCK": "Esgotat",
+    "LOW_STOCK": "Estoc baix: queden {{count}}",
+    "STOCK_LIMIT": "Només hi ha {{available}} de {{name}} disponibles"
   },
   "MODIFIERS": {
     "TITLE": "Opcions del Producte",

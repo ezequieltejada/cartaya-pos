@@ -9,6 +9,7 @@ import {
 } from '../../models/order.model';
 import { Product } from '../models/product.model';
 import { SettingsService } from './settings.service';
+import { StockService } from './stock.service';
 import { StorageService } from './storage.service';
 import { LoggerService } from './logger.service';
 
@@ -65,6 +66,7 @@ export class OrderService {
   private httpClient = inject(HttpClient);
   private storageService = inject(StorageService);
   private settingsService = inject(SettingsService);
+  private stockService = inject(StockService);
   private readonly log = inject(LoggerService).scope('order');
 
   private readonly API_URL = `${environment.apiUrl}/api`;
@@ -140,6 +142,22 @@ export class OrderService {
         this.isInitialized = true;
       }
     }, 0);
+  }
+
+  /** Total units of a product across all cart lines. */
+  quantityInCart(productId: string): number {
+    return this.orderItems()
+      .filter((item) => item.productId === productId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+  }
+
+  /**
+   * Units of a product that can still be added given its stock and what is
+   * already in the cart. Infinity when the product's stock is not tracked.
+   */
+  remainingStock(productId: string): number {
+    const available = this.stockService.available(productId);
+    return available === null ? Infinity : Math.max(0, available - this.quantityInCart(productId));
   }
 
   /**

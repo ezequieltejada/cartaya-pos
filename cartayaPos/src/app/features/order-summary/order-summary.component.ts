@@ -16,6 +16,7 @@ import { MoneyService } from '../../core/services/money.service';
 import { MAX_LINE_QUANTITY, OrderService } from '../../core/services/order.service';
 import { PosService } from '../../core/services/pos.service';
 import { ProductService } from '../../core/services/product.service';
+import { StockService } from '../../core/services/stock.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { apiErrorKey, parseApiError, translateLoadError, withStockProductName } from '../../core/utils/api-error';
@@ -50,6 +51,7 @@ export class OrderSummaryComponent {
   private tenantService = inject(TenantService);
   private productService = inject(ProductService);
   private settingsService = inject(SettingsService);
+  private stockService = inject(StockService);
   private moneyService = inject(MoneyService);
   private printer = inject(Printer);
   private router = inject(Router);
@@ -344,6 +346,11 @@ export class OrderSummaryComponent {
     this.showToast('ORDER_SUMMARY.ITEM_REMOVED');
   }
 
+  /** Whether one more unit of the product fits in its available stock. */
+  canIncrease(productId: string): boolean {
+    return this.orderService.remainingStock(productId) >= 1;
+  }
+
   /**
    * Changes the quantity of a cart line by the given step (never below 1;
    * removing a line is done with the trash button).
@@ -352,6 +359,15 @@ export class OrderSummaryComponent {
     const item = this.orderItems().find((i) => i.id === itemId);
     if (!item) return;
     this.stockErrorProductId.set(null);
+    if (step > 0 && !this.canIncrease(item.productId)) {
+      void this.notifications.warning(
+        this.translate.instant('PRODUCT_GRID.STOCK_LIMIT', {
+          name: item.productName,
+          available: this.stockService.available(item.productId) ?? 0,
+        })
+      );
+      return;
+    }
     this.orderService.setItemQuantity(itemId, item.quantity + step);
   }
 

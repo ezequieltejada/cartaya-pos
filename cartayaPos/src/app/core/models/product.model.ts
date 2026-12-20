@@ -21,6 +21,8 @@ export interface Product {
   description?: string;
   category: { categoryId: string; name: string } | null;
   active: boolean;
+  /** Low-stock threshold (units); stock at or below it is shown as low. */
+  lowStockAlert?: number;
   defaultPriceId?: string;
   defaultPrice?: {
     id: string;

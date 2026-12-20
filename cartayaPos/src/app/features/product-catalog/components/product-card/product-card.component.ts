@@ -18,7 +18,9 @@ import { LoggerService } from '../../../../core/services/logger.service';
 import { ModifierService } from '../../../../core/services/modifier.service';
 import { MoneyService } from '../../../../core/services/money.service';
 import { PosService } from '../../../../core/services/pos.service';
+import { StockService, StockStatus } from '../../../../core/services/stock.service';
 import { TenantService } from '../../../../core/services/tenant.service';
+import { TranslateModule } from '@ngx-translate/core';
 
 /**
  * ProductCardComponent
@@ -43,7 +45,8 @@ import { TenantService } from '../../../../core/services/tenant.service';
     IonCardTitle,
     IonCardContent,
     IonIcon,
-    IonImg
+    IonImg,
+    TranslateModule
   ],
   templateUrl: './product-card.component.html',
   styleUrls: ['./product-card.component.scss'],
@@ -56,6 +59,7 @@ export class ProductCardComponent implements OnChanges {
   private tenantService = inject(TenantService);
   private posService = inject(PosService);
   private imageCacheService = inject(ImageCacheService);
+  private stockService = inject(StockService);
 
   constructor() {
     addIcons({ imageOutline });
@@ -175,6 +179,16 @@ export class ProductCardComponent implements OnChanges {
     const basePrice = this.product.defaultPrice.amount;
 
     return this.moneyService.format(basePrice);
+  }
+
+  /** Stock status of the product (null when its stock is not tracked). */
+  get stockStatus(): StockStatus | null {
+    return this.stockService.status(this.product);
+  }
+
+  /** Units left, for the low-stock label. */
+  get stockCount(): number {
+    return this.stockService.available(this.product.id) ?? 0;
   }
 
   /**

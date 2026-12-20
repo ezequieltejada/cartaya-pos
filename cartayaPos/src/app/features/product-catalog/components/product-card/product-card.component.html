@@ -1,4 +1,4 @@
-<ion-card (click)="onTap()">
+<ion-card (click)="onTap()" [class.sold-out]="stockStatus === 'out'" [attr.aria-disabled]="stockStatus === 'out' ? true : null">
   @if (imageUrl()) {
     <ion-img [src]="imageUrl()" loading="lazy" (ionError)="onImageError()"></ion-img>
   } @else {
@@ -16,6 +16,11 @@
     <p class="description" *ngIf="hasDescription">
       {{ product.description }}
     </p>
+    @if (stockStatus === 'out') {
+      <p class="stock-badge stock-badge--out">{{ 'PRODUCT_GRID.OUT_OF_STOCK' | translate }}</p>
+    } @else if (stockStatus === 'low') {
+      <p class="stock-badge stock-badge--low">{{ 'PRODUCT_GRID.LOW_STOCK' | translate: { count: stockCount } }}</p>
+    }
     <p class="category" *ngIf="product.category">{{ product.category.name }}</p>
   </ion-card-content>
 </ion-card>

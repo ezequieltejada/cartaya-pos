@@ -5,6 +5,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastController } from '@ionic/angular/standalone';
 import { EMPTY, of, throwError } from 'rxjs';
+import { StockService } from '../../core/services/stock.service';
+import { createStockStub } from '../../../testing/stock-stub';
 import { Modifier } from '../../core/models/modifier.model';
 import { SelectedModifier } from '../../core/models/order.model';
 import { Product } from '../../core/models/product.model';
@@ -91,7 +93,9 @@ describe('ModifiersPage', () => {
     const orderServiceSpy = createSpyObj('OrderService', [
       'addConfiguredProduct',
       'updateItemModifiers',
+      'remainingStock',
     ]);
+    orderServiceSpy.remainingStock.mockReturnValue(Infinity);
     const tenantServiceSpy = createSpyObj('TenantService', [
       'getSelectedTenant',
     ]);
@@ -124,6 +128,7 @@ describe('ModifiersPage', () => {
       providers: [
         { provide: ModifierService, useValue: modifierServiceSpy },
         { provide: OrderService, useValue: orderServiceSpy },
+        { provide: StockService, useValue: createStockStub() },
         { provide: TenantService, useValue: tenantServiceSpy },
         { provide: PosService, useValue: posServiceSpy },
         { provide: Router, useValue: routerSpy },

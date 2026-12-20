@@ -5,6 +5,8 @@ import { AlertController } from '@ionic/angular';
 import { ToastController } from '@ionic/angular/standalone';
 import { signal, WritableSignal } from '@angular/core';
 import { of, throwError } from 'rxjs';
+import { StockService } from '../../core/services/stock.service';
+import { createStockStub } from '../../../testing/stock-stub';
 import { OrderItem, SelectedModifier } from '../../models/order.model';
 import { OrderService } from '../../core/services/order.service';
 import { PosService } from '../../core/services/pos.service';
@@ -100,7 +102,7 @@ describe('OrderSummaryComponent', () => {
 
     mockOrderService = createSpyObj(
       'OrderService',
-      ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'updateItemModifiers', 'clearOrder', 'submitOrder', 'repriceItems'],
+      ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'updateItemModifiers', 'clearOrder', 'submitOrder', 'repriceItems', 'remainingStock'],
       {
         orderItems: orderItemsSig,
         orderTotal: orderTotalSig,
@@ -109,6 +111,7 @@ describe('OrderSummaryComponent', () => {
         isSubmitting: signal(false),
       }
     );
+    mockOrderService.remainingStock.mockReturnValue(Infinity);
 
     mockPosService = createSpyObj('PosService', ['getSelectedPos', 'clearSelection']);
     mockPosService.clearSelection.mockReturnValue(Promise.resolve());
@@ -151,6 +154,7 @@ describe('OrderSummaryComponent', () => {
       imports: [OrderSummaryComponent, TranslateModule.forRoot()],
       providers: [
         { provide: OrderService, useValue: mockOrderService },
+        { provide: StockService, useValue: createStockStub() },
         { provide: PosService, useValue: mockPosService },
         { provide: TenantService, useValue: mockTenantService },
         { provide: SettingsService, useValue: mockSettingsService },

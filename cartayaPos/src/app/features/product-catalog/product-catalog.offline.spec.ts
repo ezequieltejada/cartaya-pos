@@ -5,6 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { StockService } from '../../core/services/stock.service';
+import { createStockStub } from '../../../testing/stock-stub';
 
 import { environment } from '../../../environments/environment';
 import { memoryStorage } from '../../../testing/memory-storage';
@@ -55,6 +57,7 @@ describe('ProductCatalogPage opened without network', () => {
         { provide: AuthService, useValue: createSpyObj('AuthService', ['getCurrentUser']) },
         { provide: ModifierService, useValue: createSpyObj('ModifierService', ['fetchProductModifiers']) },
         { provide: OrderService, useValue: createSpyObj('OrderService', ['itemCount']) },
+        { provide: StockService, useValue: createStockStub() },
         { provide: Printer, useValue: { isConnected: false, printerAvailable: signal(true) } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
       ],

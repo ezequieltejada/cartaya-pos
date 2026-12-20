@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { provideIonicAngular, ToastController } from '@ionic/angular/standalone';
 import { TranslateModule } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
+import { StockService } from '../../core/services/stock.service';
+import { createStockStub } from '../../../testing/stock-stub';
 
 import { Modifier } from '../../core/models/modifier.model';
 import { Pos } from '../../core/models/pos.model';
@@ -95,9 +97,10 @@ describe('ProductCatalogPage', () => {
     authService.logout.mockReturnValue(of(undefined));
     modifierService = createSpyObj('ModifierService', ['fetchProductModifiers']);
     modifierService.fetchProductModifiers.mockReturnValue(of([]));
-    orderService = Object.assign(createSpyObj('OrderService', ['addConfiguredProduct']), {
+    orderService = Object.assign(createSpyObj('OrderService', ['addConfiguredProduct', 'remainingStock']), {
       itemCount: itemCountSig,
     }) as unknown as SpyObj<OrderService>;
+    orderService.remainingStock.mockReturnValue(Infinity);
     router = createSpyObj('Router', ['navigate']);
     toast = { present: jest.fn().mockResolvedValue(undefined) };
     toastController = createSpyObj('ToastController', ['create']);
@@ -116,6 +119,7 @@ describe('ProductCatalogPage', () => {
         { provide: AuthService, useValue: authService },
         { provide: ModifierService, useValue: modifierService },
         { provide: OrderService, useValue: orderService },
+        { provide: StockService, useValue: createStockStub() },
         { provide: Router, useValue: router },
         { provide: ToastController, useValue: toastController },
         { provide: Printer, useValue: printer },
@@ -270,6 +274,16 @@ describe('ProductCatalogPage', () => {
     beforeEach(() => {
       jest.spyOn(console, 'log').mockImplementation();
       jest.spyOn(console, 'debug').mockImplementation();
+    });
+
+    it('should block adding a product with no stock left and warn', async () => {
+      orderService.remainingStock.mockReturnValue(0);
+
+      await component.onProductTap(burger);
+
+      expect(orderService.addConfiguredProduct).not.toHaveBeenCalled();
+      expect(modifierService.fetchProductModifiers).not.toHaveBeenCalled();
+      expect(toastController.create).toHaveBeenCalledWith(expect.objectContaining({ color: 'warning' }));
     });
 
     it('should open the modifiers page when the product has modifiers', async () => {

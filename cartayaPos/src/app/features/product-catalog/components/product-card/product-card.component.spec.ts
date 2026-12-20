@@ -1,3 +1,5 @@
+import { StockService } from '../../../../core/services/stock.service';
+import { createStockStub } from '../../../../../testing/stock-stub';
 import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateModule } from '@ngx-translate/core';
@@ -52,6 +54,7 @@ describe('ProductCardComponent', () => {
         TranslateModule.forRoot(),
       ],
       providers: [
+        { provide: StockService, useValue: createStockStub() },
         { provide: MoneyService, useValue: { format: (amount: number) => '$' + amount.toFixed(2) } },
         // Without a tenant/PoS the card skips loading modifiers and images
         { provide: TenantService, useValue: { getCurrentTenantId: () => null } },

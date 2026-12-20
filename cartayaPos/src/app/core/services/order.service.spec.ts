@@ -5,6 +5,7 @@ import { SelectedModifier } from '../models/order.model';
 import { Product } from '../models/product.model';
 import { OrderService } from './order.service';
 import { StorageService } from './storage.service';
+import { StockService } from './stock.service';
 
 describe('OrderService', () => {
   let service: OrderService;
@@ -1984,6 +1985,24 @@ describe('OrderService', () => {
           currency: 'EUR',
         });
       }, 10);
+    });
+  });
+
+  describe('stock limits', () => {
+    it('is unlimited when the product stock is not tracked', () => {
+      expect(service.remainingStock(mockProduct.id)).toBe(Infinity);
+    });
+
+    it('subtracts units already in the cart from the available stock', () => {
+      TestBed.inject(StockService).levels.set({ [mockProduct.id]: 3 });
+      service.addConfiguredProduct(mockProduct, [], 2);
+      expect(service.quantityInCart(mockProduct.id)).toBe(2);
+      expect(service.remainingStock(mockProduct.id)).toBe(1);
+    });
+
+    it('is zero when the product is out of stock', () => {
+      TestBed.inject(StockService).levels.set({ [mockProduct.id]: 0 });
+      expect(service.remainingStock(mockProduct.id)).toBe(0);
     });
   });
 });

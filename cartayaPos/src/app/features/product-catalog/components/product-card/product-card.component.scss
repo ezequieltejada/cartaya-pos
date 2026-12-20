@@ -104,3 +104,26 @@ ion-card-content {
     letter-spacing: 0.5px;
   }
 }
+
+ion-card.sold-out {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stock-badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+
+  &--out {
+    background: var(--ion-color-danger, #c5221f);
+    color: #fff;
+  }
+
+  &--low {
+    background: var(--ion-color-warning, #f5a623);
+    color: #1b1b1b;
+  }
+}
