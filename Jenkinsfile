@@ -173,6 +173,21 @@ pipeline {
         }
 
         // -------------------------------------------------------------------------
+        // Contract Check: pinned API contract matches its lock and covers every endpoint pos calls
+        // -------------------------------------------------------------------------
+        stage('Contract Check') {
+            agent { label 'jenkins-agent' }
+
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    dir('cartayaPos') {
+                        bunSh('bun run contract:check')
+                    }
+                }
+            }
+        }
+
+        // -------------------------------------------------------------------------
         // Stage 1: Build Web Assets (Angular/Ionic)
         // -------------------------------------------------------------------------
         stage('Build Web App') {
