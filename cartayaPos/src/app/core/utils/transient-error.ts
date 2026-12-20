@@ -15,3 +15,8 @@ export function isTransientError(error: unknown): boolean {
   const { status } = error;
   return status === 0 || status === 408 || status === 429 || (status >= 500 && status < 600);
 }
+
+/** True when the request got no response at all (API down, DNS, CORS block, no connection). */
+export function isUnreachableError(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 0;
+}

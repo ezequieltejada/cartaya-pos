@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import * as Sentry from '@sentry/capacitor';
 import { parseApiError } from '../utils/api-error';
+import { isUnreachableError } from '../utils/transient-error';
 
 /**
  * The Sentry client used for reporting. Injected so specs can provide a fake
@@ -103,7 +104,21 @@ export class ErrorReportingService {
     }
   }
 
+  /** Status 0 is a connectivity condition, not a bug: breadcrumb only, never an issue. */
+  recordUnreachableApi(error: HttpErrorResponse): void {
+    this.sentry.addBreadcrumb({
+      category: 'http',
+      level: 'warning',
+      message: 'API unreachable (status 0)',
+      data: { url: error.url ?? undefined },
+    });
+  }
+
   captureHandledException(report: HandledExceptionReport): void {
+    if (isUnreachableError(report.error)) {
+      this.recordUnreachableApi(report.error as HttpErrorResponse);
+      return;
+    }
     const normalizedError = this.normalizeError(report.error);
 
     this.sentry.withScope((scope) => {
@@ -123,6 +138,11 @@ export class ErrorReportingService {
   }
 
   private captureConsoleError(args: unknown[]): void {
+    if (args.some((arg) => isUnreachableError(arg))) {
+      // API unreachable (status 0): the user sees one offline notice; keep only a breadcrumb.
+      this.recordUnreachableApi(args.find((arg) => isUnreachableError(arg)) as HttpErrorResponse);
+      return;
+    }
     const errorArg = args.find((arg): arg is Error => arg instanceof Error);
     const formattedArgs = args.map((arg) => this.serializeForContext(arg));
 

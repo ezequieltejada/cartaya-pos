@@ -40,6 +40,7 @@ describe('OrderQueuePage', () => {
     });
     const networkServiceSpy = createSpyObj<NetworkService>('NetworkService', ['getIsOnline'], {
       isOnline: jest.fn().mockReturnValue(true),
+      apiReachable: jest.fn().mockReturnValue(true),
     });
     const loadingCtrlSpy = createSpyObj<LoadingController>('LoadingController', ['create']);
     const toastCtrlSpy = createSpyObj<ToastController>('ToastController', ['create']);

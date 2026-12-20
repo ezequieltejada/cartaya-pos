@@ -54,6 +54,10 @@ export class NetworkService {
   readonly isOnline = this._isOnline.asReadonly();
   readonly connectionType = this._connectionType.asReadonly();
 
+  // The device has a connection but the API did not answer (status 0). Single app-wide state.
+  private readonly _apiReachable = signal(true);
+  readonly apiReachable = this._apiReachable.asReadonly();
+
   // Computed signal for network quality indicator
   readonly networkQuality = computed(() => {
     if (!this._isOnline()) return 'offline';
@@ -251,6 +255,16 @@ export class NetworkService {
       default:
         return 'unknown';
     }
+  }
+
+  /** Called by the API reachability interceptor on a status 0 response. */
+  markApiUnreachable(): void {
+    this._apiReachable.set(false);
+  }
+
+  /** Called by the API reachability interceptor on any response from the API. */
+  markApiReachable(): void {
+    this._apiReachable.set(true);
   }
 
   /**
