@@ -29,27 +29,29 @@ type PrinterStatusUi = {
         <ion-title>{{ title }}</ion-title>
         <ng-content select="[slot='end']"></ng-content>
         <ion-buttons slot="end">
-          <ion-button
-            fill="clear"
-            size="small"
-            (click)="openPrinterSettings()"
-            [attr.aria-label]="printerStatusUi().label"
-            [title]="printerStatusUi().label">
-            <span class="printer-status-icon" aria-hidden="true">
-              <ion-icon
-                class="printer-status-primary"
-                [name]="printerStatusUi().primary"
-                [color]="printerStatusUi().primaryColor">
-              </ion-icon>
-              @if (printerStatusUi().badge; as badge) {
+          @if (printerSupported) {
+            <ion-button
+              fill="clear"
+              size="small"
+              (click)="openPrinterSettings()"
+              [attr.aria-label]="printerStatusUi().label"
+              [title]="printerStatusUi().label">
+              <span class="printer-status-icon" aria-hidden="true">
                 <ion-icon
-                  class="printer-status-badge"
-                  [name]="badge"
-                  [color]="printerStatusUi().badgeColor || undefined">
+                  class="printer-status-primary"
+                  [name]="printerStatusUi().primary"
+                  [color]="printerStatusUi().primaryColor">
                 </ion-icon>
-              }
-            </span>
-          </ion-button>
+                @if (printerStatusUi().badge; as badge) {
+                  <ion-icon
+                    class="printer-status-badge"
+                    [name]="badge"
+                    [color]="printerStatusUi().badgeColor || undefined">
+                  </ion-icon>
+                }
+              </span>
+            </ion-button>
+          }
         </ion-buttons>
       </ion-toolbar>
       
@@ -94,6 +96,9 @@ type PrinterStatusUi = {
 export class PageHeaderComponent {
   private readonly router = inject(Router);
   private readonly printerService = inject(Printer);
+
+  /** Bluetooth printing only exists on native; on web the status icon would always be a misleading red. */
+  protected readonly printerSupported = this.printerService.supported;
 
   @Input() title: string = '';
 
