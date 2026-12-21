@@ -80,7 +80,7 @@
     "HANDLE_INVALID_FORMAT": "Los identificadores usan de 3 a 40 letras minúsculas, números y guiones simples.",
     "HANDLE_NOT_FOUND": "No hay ningún negocio con ese identificador o no eres miembro.",
     "EMPTY": "Tu cuenta aún no está vinculada a ningún negocio.",
-    "EMPTY_HINT": "Pide al dueño del negocio que te invite y vuelve a intentarlo.",
+    "EMPTY_HINT": "Necesitas una invitación del dueño del negocio. Abre el enlace del correo de invitación y vuelve a intentarlo.",
     "RETRY": "Reintentar",
     "REVOKED": "Tu acceso a {{name}} fue revocado.",
     "LOGOUT": "Cerrar sesión",

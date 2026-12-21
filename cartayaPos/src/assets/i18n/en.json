@@ -80,7 +80,7 @@
     "HANDLE_INVALID_FORMAT": "Handles use 3–40 lowercase letters, digits and single hyphens.",
     "HANDLE_NOT_FOUND": "No business with that handle, or you're not a member of it.",
     "EMPTY": "Your account isn't linked to any business yet.",
-    "EMPTY_HINT": "Ask the business owner to invite you, then retry.",
+    "EMPTY_HINT": "You need an invitation from the business owner. Open the link in the invitation email, then retry.",
     "RETRY": "Retry",
     "REVOKED": "Your access to {{name}} was revoked.",
     "LOGOUT": "Log out",
