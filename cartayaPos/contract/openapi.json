@@ -369,7 +369,10 @@
                         "type": "number"
                       },
                       "quantity": {
-                        "type": "number"
+                        "description": "0 means the default ingredient `name` was removed (no charge).",
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
                       }
                     },
                     "required": [
@@ -464,7 +467,10 @@
                         "type": "number"
                       },
                       "quantity": {
-                        "type": "number"
+                        "description": "0 means the default ingredient `name` was removed (no charge).",
+                        "maximum": 9007199254740991,
+                        "minimum": 0,
+                        "type": "integer"
                       }
                     },
                     "required": [
@@ -7405,8 +7411,9 @@
                                 "type": "string"
                               },
                               "quantity": {
+                                "description": "Units of the modifier (default 1). 0 means the default ingredient is removed: only for a removable default modifier included in the product; no charge and no refund. Any other modifier with 0 is rejected with VALIDATION_ERROR (400).",
                                 "maximum": 9007199254740991,
-                                "minimum": -9007199254740991,
+                                "minimum": 0,
                                 "type": "integer"
                               }
                             },

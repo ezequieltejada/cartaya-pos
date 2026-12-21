@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { AlertController as LegacyAlertController } from '@ionic/angular';
 import { AlertController, LoadingController, ToastController } from '@ionic/angular/standalone';
 import { of, throwError } from 'rxjs';
+import { ModifierService } from '../../core/services/modifier.service';
 import { ProductService } from '../../core/services/product.service';
 import { TenantService } from '../../core/services/tenant.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -73,6 +74,12 @@ describe('OrderQueuePage', () => {
         { provide: Router, useValue: routerSpy },
         { provide: ProductService, useValue: productServiceSpy },
         { provide: TenantService, useValue: tenantServiceSpy },
+        {
+          provide: ModifierService,
+          useValue: {
+            getCachedModifiers: jest.fn().mockResolvedValue([{ id: 'mod-default', name: 'Pickles' }]),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -142,6 +149,44 @@ describe('OrderQueuePage', () => {
   });
 
   // ===== Rejected orders (API client errors) =====
+
+  describe('removed default ingredients', () => {
+    it('lists quantity-0 modifiers as "Sin X" using cached modifier names', async () => {
+      const order = {
+        id: 'queue-2',
+        orderId: null,
+        posId: 'pos-1',
+        tenantId: 'tenant-1',
+        payload: {
+          items: [
+            { productId: 'prod-A', quantity: 1, modifiers: [{ modifierId: 'mod-default', quantity: 0 }, { modifierId: 'mod-x', quantity: 2 }] },
+          ],
+          totalAmount: 5,
+          currency: 'USD',
+        },
+        retryCount: 0,
+        maxRetries: 10,
+        status: 'pending',
+        createdAt: '2025-11-13T12:00:00Z',
+        lastAttemptAt: null,
+        error: null,
+      } as QueuedOrder;
+      queuedOrders.mockReturnValue([order]);
+
+      await (component as unknown as { loadModifierNames(): Promise<void> }).loadModifierNames();
+
+      const entries = component.removedDefaults(order);
+      expect(entries).toHaveLength(1);
+      expect(entries[0].labels).toEqual(['ORDER_SUMMARY.WITHOUT_MODIFIER']);
+    });
+
+    it('returns nothing when no modifier was removed', () => {
+      const order = {
+        payload: { items: [{ productId: 'p', quantity: 1, modifiers: [{ modifierId: 'm', quantity: 1 }] }] },
+      } as QueuedOrder;
+      expect(component.removedDefaults(order)).toEqual([]);
+    });
+  });
 
   describe('rejected orders', () => {
     const rejectedOrder = (overrides: Partial<QueuedOrder> = {}): QueuedOrder => ({

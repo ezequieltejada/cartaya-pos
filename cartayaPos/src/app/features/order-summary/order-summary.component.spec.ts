@@ -437,6 +437,27 @@ describe('OrderSummaryComponent', () => {
     });
   });
 
+  describe('Receipt', () => {
+    it('should print a removed default (quantity 0) as "Sin X"', () => {
+      const receipt = (component as unknown as { formatReceipt(r: unknown): string }).formatReceipt({
+        items: [
+          {
+            name: 'Burger',
+            lineTotal: 10,
+            appliedModifiers: [
+              { modifierId: 'm1', name: 'Pickles', quantity: 0 },
+              { modifierId: 'm2', name: 'Extra Cheese', quantity: 1 },
+            ],
+          },
+        ],
+        totalAmount: 10,
+      });
+      expect(receipt).toContain(' - ORDER_SUMMARY.WITHOUT_MODIFIER\n');
+      expect(receipt).toContain(' - Extra Cheese\n');
+      expect(receipt).not.toContain(' - Pickles');
+    });
+  });
+
   describe('Edit Item', () => {
     it('should navigate to modifiers page with item context', async () => {
       // Setup

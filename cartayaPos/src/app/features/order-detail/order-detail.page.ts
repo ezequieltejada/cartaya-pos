@@ -24,7 +24,7 @@ import { OrderHistoryService } from '../../services/order-history.service';
 import { Printer } from '../../services/printer';
 import { MoneyService } from '../../core/services/money.service';
 import { shortOrderRef } from '../../core/utils/order-ref';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { orderStatusClass, orderStatusLabelKey } from '../../core/utils/order-status';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { NotificationService } from '../../core/services/notification.service';
@@ -60,6 +60,7 @@ export class OrderDetailPage implements OnInit {
   private loadingCtrl = inject(LoadingController);
   private notifications = inject(NotificationService);
   private moneyService = inject(MoneyService);
+  private translate = inject(TranslateService);
 
   readonly shortRef = shortOrderRef;
 
@@ -227,7 +228,7 @@ export class OrderDetailPage implements OnInit {
       const priceDelta = mod.priceDeltaCents
         ? mod.priceDeltaCents / 100
         : mod.priceDelta || 0;
-      return sum + priceDelta * (mod.quantity || 1);
+      return sum + priceDelta * (mod.quantity ?? 1);
     }, 0);
   }
 
@@ -337,6 +338,10 @@ export class OrderDetailPage implements OnInit {
       // Each modifier is listed once with its quantity and line price (delta × quantity)
       if (item.modifiers && item.modifiers.length > 0) {
         for (const modifier of item.modifiers) {
+          if (modifier.quantity === 0) {
+            lines.push(`  - ${this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: modifier.name })}`);
+            continue;
+          }
           const modPrice = modifier.priceDeltaCents
             ? modifier.priceDeltaCents / 100
             : modifier.priceDelta || 0;

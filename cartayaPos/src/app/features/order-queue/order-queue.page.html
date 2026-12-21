@@ -48,6 +48,10 @@
               </span>
             </div>
 
+            @for (entry of removedDefaults(order); track $index) {
+              <p class="type-body-sm order__muted">{{ entry.product }}: {{ entry.labels.join(', ') }}</p>
+            }
+
             @if (errorText(order); as text) {
               <p class="type-body-sm order__error">{{ text }}</p>
             }

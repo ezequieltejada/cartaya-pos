@@ -305,7 +305,9 @@ export class OrderSummaryComponent {
         receipt += `${item.name}\n`;
         if (item.appliedModifiers) {
           item.appliedModifiers.forEach((mod: any) => {
-            receipt += ` - ${mod.name}\n`;
+            receipt += mod.quantity === 0
+              ? ` - ${this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: mod.name })}\n`
+              : ` - ${mod.name}\n`;
           });
         }
         const formattedAmount = this.moneyService.format(item.lineTotal);
