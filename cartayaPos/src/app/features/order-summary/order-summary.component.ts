@@ -379,7 +379,11 @@ export class OrderSummaryComponent {
    * Formats order response for receipt printing: items (with their notes),
    * order type/table/customer and the payment (tendered and change for cash).
    */
-  formatReceipt(response: any, extras: ReceiptExtras, itemNotes: ReadonlyMap<string, string>): string {
+  formatReceipt(
+    response: any,
+    extras: ReceiptExtras = {},
+    itemNotes: ReadonlyMap<string, string> = new Map()
+  ): string {
     let receipt = '';
 
     const info = receiptOrderInfoLines(extras);
@@ -392,7 +396,9 @@ export class OrderSummaryComponent {
         receipt += `${item.name}\n`;
         if (item.appliedModifiers) {
           item.appliedModifiers.forEach((mod: any) => {
-            receipt += ` - ${mod.name}\n`;
+            receipt += mod.quantity === 0
+              ? ` - ${this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: mod.name })}\n`
+              : ` - ${mod.name}\n`;
           });
         }
         const note = item.note ?? itemNotes.get(item.productId);

@@ -251,7 +251,7 @@ export class OrderDetailPage implements OnInit {
       const priceDelta = mod.priceDeltaCents
         ? mod.priceDeltaCents / 100
         : mod.priceDelta || 0;
-      return sum + priceDelta * (mod.quantity || 1);
+      return sum + priceDelta * (mod.quantity ?? 1);
     }, 0);
   }
 
@@ -434,6 +434,10 @@ export class OrderDetailPage implements OnInit {
       // Each modifier is listed once with its quantity and line price (delta × quantity)
       if (item.modifiers && item.modifiers.length > 0) {
         for (const modifier of item.modifiers) {
+          if (modifier.quantity === 0) {
+            lines.push(`  - ${this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: modifier.name })}`);
+            continue;
+          }
           const modPrice = modifier.priceDeltaCents
             ? modifier.priceDeltaCents / 100
             : modifier.priceDelta || 0;

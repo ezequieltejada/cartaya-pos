@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   AlertController,
@@ -15,6 +15,7 @@ import { NetworkService } from '../../core/services/network.service';
 import { LoggerService } from '../../core/services/logger.service';
 import { OrderQueueService, OrderItem, QueuedOrder } from '../../core/services/order-queue.service';
 import { TenantService } from '../../core/services/tenant.service';
+import { ModifierService } from '../../core/services/modifier.service';
 import { ProductService } from '../../core/services/product.service';
 import { SyncCoordinatorService } from '../../core/services/sync-coordinator.service';
 import { withStockProductName } from '../../core/utils/api-error';
@@ -51,6 +52,7 @@ export class OrderQueuePage implements OnInit {
   private alertCtrl = inject(AlertController);
   private router = inject(Router);
   private productService = inject(ProductService);
+  private modifierService = inject(ModifierService);
   private tenantService = inject(TenantService);
   private notifications = inject(NotificationService);
   private translate = inject(TranslateService);
@@ -93,6 +95,7 @@ export class OrderQueuePage implements OnInit {
     if (this.networkService.getIsOnline()) {
       await this.syncCoordinator.syncQueue();
     }
+    void this.loadModifierNames();
     event.target.complete();
   }
 
@@ -182,6 +185,7 @@ export class OrderQueuePage implements OnInit {
 
   /** Loads the catalog on a cold start so affected lines show product names. */
   ngOnInit(): void {
+    void this.loadModifierNames();
     if (this.productService.products().length > 0) return;
     const tenantId = this.tenantService.getCurrentTenantId();
     if (!tenantId) return;
@@ -200,6 +204,39 @@ export class OrderQueuePage implements OnInit {
     const rejection = order.rejection;
     if (!rejection) return [];
     return order.payload.items.filter((item) => isOffendingLine(rejection.code, rejection.params, item));
+  }
+
+  /** Modifier names from the offline cache, used to label removed defaults (the queue only stores ids). */
+  private readonly modifierNames = signal<Record<string, string>>({});
+
+  private async loadModifierNames(): Promise<void> {
+    const names: Record<string, string> = {};
+    const posIds = new Set(this.queueService.queuedOrders().map((o) => o.posId));
+    for (const posId of posIds) {
+      try {
+        for (const modifier of (await this.modifierService.getCachedModifiers(posId)) ?? []) {
+          names[modifier.id] = modifier.name;
+        }
+      } catch (error) {
+        if (!environment.production) {
+          this.log.warn('Could not load cached modifiers for removed ingredient names', { error: String(error) });
+        }
+      }
+    }
+    this.modifierNames.set(names);
+  }
+
+  /** Removed default ingredients (quantity 0) of the order, as "Sin X" labels per product. */
+  removedDefaults(order: QueuedOrder): Array<{ product: string; labels: string[] }> {
+    const names = this.modifierNames();
+    return order.payload.items
+      .map((item) => ({
+        product: this.affectedItemLabel(item),
+        labels: item.modifiers
+          .filter((m) => m.quantity === 0)
+          .map((m) => this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: names[m.modifierId] ?? m.modifierId })),
+      }))
+      .filter((entry) => entry.labels.length > 0);
   }
 
   /** Product name from the loaded catalog; the id when the product is not known. */

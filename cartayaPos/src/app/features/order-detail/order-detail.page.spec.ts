@@ -361,6 +361,27 @@ describe('OrderDetailPage - Print Functionality', () => {
       expect(receipt).not.toContain('Shot extra x1');
     });
 
+    const itemWithRemoved = {
+      ...itemWithQty,
+      lineTotalCents: 15000,
+      modifiers: [{ modifierId: 'm3', name: 'Azúcar', priceDeltaCents: 500, quantity: 0 }],
+    } as unknown as OrderItem;
+
+    it('should list a removed default as "Sin X" in the receipt, without a price', () => {
+      const receipt = component['formatOrderForReceipt']({ ...mockOrder, items: [itemWithRemoved] });
+      expect(receipt).toContain('- ORDER_SUMMARY.WITHOUT_MODIFIER');
+      expect(receipt).not.toContain('+ Azúcar');
+    });
+
+    it('should show a removed default as "Sin X" in the order detail view and not charge it', () => {
+      component.order.set({ ...mockOrder, items: [itemWithRemoved] });
+      fixture.detectChanges();
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('ORDER_SUMMARY.WITHOUT_MODIFIER');
+      expect(text).not.toContain('+ Azúcar');
+      expect(component.getModifierSubtotal(itemWithRemoved.modifiers)).toBe(0);
+    });
+
     it('should show the modifier quantity in the order detail view', () => {
       component.order.set({ ...mockOrder, items: [itemWithQty] });
       fixture.detectChanges();

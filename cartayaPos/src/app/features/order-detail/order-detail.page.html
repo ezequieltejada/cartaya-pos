@@ -93,18 +93,22 @@
                 <ul class="mods">
                   @for (modifier of item.modifiers; track modifier.modifierId) {
                     <li class="type-body-sm mod">
-                      <span>
-                        + {{ modifier.name }}
-                        @if ((modifier.quantity || 1) > 1) {
-                          <span>×{{ modifier.quantity }}</span>
-                        }
-                      </span>
-                      <span class="mod__price">{{
-                        (modifier.priceDeltaCents
-                          ? modifier.priceDeltaCents / 100
-                          : modifier.priceDelta || 0) * (modifier.quantity || 1)
-                          | money
-                      }}</span>
+                      @if (modifier.quantity === 0) {
+                        <span class="mod__removed">{{ 'ORDER_SUMMARY.WITHOUT_MODIFIER' | translate: { name: modifier.name } }}</span>
+                      } @else {
+                        <span>
+                          + {{ modifier.name }}
+                          @if ((modifier.quantity || 1) > 1) {
+                            <span>×{{ modifier.quantity }}</span>
+                          }
+                        </span>
+                        <span class="mod__price">{{
+                          (modifier.priceDeltaCents
+                            ? modifier.priceDeltaCents / 100
+                            : modifier.priceDelta || 0) * (modifier.quantity || 1)
+                            | money
+                        }}</span>
+                      }
                     </li>
                   }
                 </ul>
