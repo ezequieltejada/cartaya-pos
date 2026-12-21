@@ -4509,7 +4509,7 @@
                             "type": "string"
                           },
                           "status": {
-                            "description": "pending, accepted, revoked or expired.",
+                            "description": "pending, accepted, revoked, declined or expired.",
                             "type": "string"
                           }
                         },
@@ -12725,6 +12725,410 @@
         "summary": "Get the role of a member of the tenant",
         "tags": [
           "Tenants"
+        ]
+      }
+    },
+    "/api/users/me/invites": {
+      "get": {
+        "operationId": "getApiUsersMeInvites",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "inviteId": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "type": "string"
+                          },
+                          "tenantId": {
+                            "type": "string"
+                          },
+                          "tenantName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "inviteId",
+                          "tenantId",
+                          "tenantName",
+                          "role",
+                          "createdAt",
+                          "expiresAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SESSION_EXPIRED": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "English fallback text",
+                      "statusCode": 401
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not authenticated. Codes: SESSION_EXPIRED."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "code": "INTERNAL_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 500
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unexpected server error. Codes: INTERNAL_ERROR."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the signed-in user's pending invites, matched by email (verified or not). Newest first",
+        "tags": [
+          "Invites"
+        ]
+      }
+    },
+    "/api/users/me/invites/{inviteId}/accept": {
+      "post": {
+        "operationId": "postApiUsersMeInvitesByInviteIdAccept",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inviteId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "properties": {
+                  "token": {
+                    "description": "The token from the invite email. Required: the invite is never accepted on the email match alone.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "role": {
+                      "type": "string"
+                    },
+                    "tenant": {
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "tenant",
+                    "role"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Joined"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_JSON": {
+                    "value": {
+                      "code": "INVALID_JSON",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "code": "VALIDATION_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request or validation error. Codes: VALIDATION_ERROR, INVALID_JSON."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SESSION_EXPIRED": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "English fallback text",
+                      "statusCode": 401
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not authenticated. Codes: SESSION_EXPIRED."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVITE_NOT_FOUND": {
+                    "value": {
+                      "code": "INVITE_NOT_FOUND",
+                      "message": "English fallback text",
+                      "statusCode": 404
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource not found. Codes: INVITE_NOT_FOUND."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ALREADY_MEMBER": {
+                    "value": {
+                      "code": "ALREADY_MEMBER",
+                      "message": "English fallback text",
+                      "statusCode": 409
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict with the current state. Codes: ALREADY_MEMBER."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "code": "INTERNAL_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 500
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unexpected server error. Codes: INTERNAL_ERROR."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Accept one of the signed-in user's invites. Needs the invite token from the email",
+        "tags": [
+          "Invites"
+        ]
+      }
+    },
+    "/api/users/me/invites/{inviteId}/decline": {
+      "post": {
+        "operationId": "postApiUsersMeInvitesByInviteIdDecline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "inviteId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "inviteId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "declined"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "inviteId",
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SESSION_EXPIRED": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "English fallback text",
+                      "statusCode": 401
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not authenticated. Codes: SESSION_EXPIRED."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVITE_NOT_FOUND": {
+                    "value": {
+                      "code": "INVITE_NOT_FOUND",
+                      "message": "English fallback text",
+                      "statusCode": 404
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource not found. Codes: INVITE_NOT_FOUND."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "code": "INTERNAL_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 500
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unexpected server error. Codes: INTERNAL_ERROR."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Decline one of the signed-in user's invites. No token needed",
+        "tags": [
+          "Invites"
         ]
       }
     },
