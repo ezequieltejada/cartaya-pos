@@ -14,10 +14,10 @@ import { firstValueFrom } from 'rxjs';
 import { LoggerService } from '../../core/services/logger.service';
 import { PosService } from '../../core/services/pos.service';
 import { TenantService } from '../../core/services/tenant.service';
-import { Order } from '../../models/order.model';
+import { Order, OrderStatus } from '../../models/order.model';
 import { OrderHistoryService } from '../../services/order-history.service';
 import { shortOrderRef } from '../../core/utils/order-ref';
-import { orderStatusClass, orderStatusLabelKey } from '../../core/utils/order-status';
+import { ORDER_STATUSES, orderStatusClass, orderStatusLabelKey } from '../../core/utils/order-status';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 
@@ -54,6 +54,11 @@ export class OrderHistoryPage implements OnInit {
   isLoading = signal(false);
   error = signal<string | null>(null);
 
+  /** Statuses offered by the filter, in lifecycle order. */
+  readonly statuses = ORDER_STATUSES;
+  /** Selected status filter (null = all); sent to the API as ?status=. */
+  statusFilter = signal<OrderStatus | null>(null);
+
   constructor() {
     addIcons({alertCircleOutline,receiptOutline,chevronDownCircleOutline,chevronForward});
   }
@@ -82,8 +87,9 @@ export class OrderHistoryPage implements OnInit {
       }
 
       // Fetch orders from the last 24 hours
+      const status = this.statusFilter() ?? undefined;
       const orders = await firstValueFrom(
-        this.orderHistoryService.getOrderHistory(tenantId, selectedPos.id)
+        this.orderHistoryService.getOrderHistory(tenantId, selectedPos.id, 24, 50, 0, status)
       );
 
       // Filter out orders without createdAt and sort in reverse chronological order (newest first)
@@ -108,6 +114,12 @@ export class OrderHistoryPage implements OnInit {
         (event.target as any).complete();
       }
     }
+  }
+
+  /** Applies a status filter (null = all) and reloads the list from the API. */
+  async setStatusFilter(status: OrderStatus | null): Promise<void> {
+    this.statusFilter.set(status);
+    await this.loadOrders();
   }
 
   async onRefresh(event: CustomEvent<RefresherEventDetail>): Promise<void> {

@@ -45,6 +45,34 @@
         </div>
       </section>
 
+      <!-- Order info: type, table, customer, cancel reason -->
+      <section class="info">
+        @if (o.orderType) {
+          <div class="info__row type-body order-type">
+            <span class="item__muted">{{ 'ORDER_DETAIL.ORDER_TYPE' | translate }}</span>
+            <span>{{ (o.orderType === 'dine_in' ? 'ORDER_DETAIL.DINE_IN' : 'ORDER_DETAIL.TAKE_AWAY') | translate }}</span>
+          </div>
+        }
+        @if (o.orderType === 'dine_in' && o.tableLabel) {
+          <div class="info__row type-body order-table">
+            <span class="item__muted">{{ 'ORDER_DETAIL.TABLE' | translate }}</span>
+            <span>{{ o.tableLabel }}</span>
+          </div>
+        }
+        @if (o.customerName) {
+          <div class="info__row type-body order-customer">
+            <span class="item__muted">{{ 'ORDER_DETAIL.CUSTOMER' | translate }}</span>
+            <span>{{ o.customerName }}</span>
+          </div>
+        }
+        @if (o.status === 'cancelled' && o.cancelReason) {
+          <div class="info__row type-body order-cancel-reason">
+            <span class="item__muted">{{ 'ORDER_DETAIL.CANCEL_REASON' | translate }}</span>
+            <span>{{ o.cancelReason }}</span>
+          </div>
+        }
+      </section>
+
       <!-- Items -->
       <section>
         <h2 class="type-label section-title">{{ 'ORDER_DETAIL.ITEMS' | translate }}</h2>
@@ -81,6 +109,10 @@
                   }
                 </ul>
               }
+
+              @if (item.note) {
+                <p class="type-body-sm item__muted item__note">{{ 'ORDER_DETAIL.NOTE' | translate }}: {{ item.note }}</p>
+              }
             </li>
           }
         </ul>
@@ -97,12 +129,47 @@
           <span class="type-display">{{ o.totalAmount | money }}</span>
         </div>
       </section>
+
+      <!-- Payment -->
+      <section class="info payment">
+        <h2 class="type-label section-title">{{ 'ORDER_DETAIL.PAYMENT_SECTION' | translate }}</h2>
+        <div class="info__row type-body payment-method">
+          <span class="item__muted">{{ 'ORDER_DETAIL.PAYMENT_METHOD' | translate }}</span>
+          <span>
+            @switch (o.payment?.method) {
+              @case ('cash') { {{ 'ORDER_DETAIL.PAYMENT_CASH' | translate }} }
+              @case ('card') { {{ 'ORDER_DETAIL.PAYMENT_CARD' | translate }} }
+              @default { {{ 'ORDER_DETAIL.NO_PAYMENT' | translate }} }
+            }
+          </span>
+        </div>
+        @if (o.payment?.method === 'cash' && o.payment?.amountTenderedCents !== null && o.payment?.amountTenderedCents !== undefined) {
+          <div class="info__row type-body payment-tendered">
+            <span class="item__muted">{{ 'ORDER_DETAIL.TENDERED' | translate }}</span>
+            <span>{{ (o.payment?.amountTenderedCents ?? 0) / 100 | money }}</span>
+          </div>
+          <div class="info__row type-body payment-change">
+            <span class="item__muted">{{ 'ORDER_DETAIL.CHANGE' | translate }}</span>
+            <span>{{ (o.payment?.changeCents ?? 0) / 100 | money }}</span>
+          </div>
+        }
+      </section>
     }
   </main>
 </ion-content>
 
 @if (order()) {
   <footer class="bar">
+    @if (nextStatus(); as next) {
+      <ion-button class="bar__next" expand="block" (click)="advanceStatus()" [disabled]="isUpdatingStatus()">
+        {{ nextActionKey(next) | translate }}
+      </ion-button>
+    }
+    @if (canCancel()) {
+      <ion-button class="bar__cancel" expand="block" fill="outline" color="danger" (click)="cancelOrder()" [disabled]="isUpdatingStatus()">
+        {{ 'ORDER_DETAIL.ACTIONS.CANCEL' | translate }}
+      </ion-button>
+    }
     <ion-button class="bar__print" expand="block" (click)="printOrder()" [disabled]="isPrinting()">
       @if (isPrinting()) {
         <ion-spinner name="crescent" slot="start"></ion-spinner>

@@ -10,7 +10,20 @@ import {
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { addIcons } from 'ionicons';
 import { add, checkmark, chevronDown, chevronUp, close, pencil, pencilOutline, remove, trash, trashOutline } from 'ionicons/icons';
-import { SelectedModifier } from '../../models/order.model';
+import { OrderType, PaymentInput, PaymentMethod, SelectedModifier } from '../../models/order.model';
+import {
+  MAX_CUSTOMER_NAME_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_TABLE_LABEL_LENGTH,
+} from '../../core/services/order.service';
+import { changeCents, isTenderSufficient, parseTenderedCents, quickTenderAmountsCents, toCents } from '../../core/utils/payment';
+import {
+  ReceiptExtras,
+  receiptExtrasFor,
+  receiptItemNoteLines,
+  receiptOrderInfoLines,
+  receiptPaymentLines,
+} from '../../core/utils/receipt';
 import { LoggerService } from '../../core/services/logger.service';
 import { MoneyService } from '../../core/services/money.service';
 import { MAX_LINE_QUANTITY, OrderService } from '../../core/services/order.service';
@@ -93,7 +106,31 @@ export class OrderSummaryComponent {
   readonly isSubmitting = computed(() => this.orderService.isSubmitting());
 
   private isShowingCancelConfirmation = false;
-  private isShowingCashConfirmation = false;
+
+  // ===== Order details (type, table, customer) and per-line notes =====
+  readonly orderDetails = computed(() => this.orderService.orderDetails());
+  readonly maxNoteLength = MAX_NOTE_LENGTH;
+  readonly maxTableLabelLength = MAX_TABLE_LABEL_LENGTH;
+  readonly maxCustomerNameLength = MAX_CUSTOMER_NAME_LENGTH;
+  /** Line whose note field is open although it has no note yet. */
+  readonly editingNoteId = signal<string | null>(null);
+
+  // ===== Complete Order (payment) dialog =====
+  readonly paymentOpen = signal(false);
+  readonly paymentMethod = signal<PaymentMethod | null>(null);
+  readonly tenderedInput = signal('');
+  readonly totalCents = computed(() => toCents(this.orderTotal()));
+  readonly tenderedCents = computed(() => parseTenderedCents(this.tenderedInput()));
+  /** Change to give back for the amount typed so far. */
+  readonly changeDueCents = computed(() => changeCents(this.totalCents(), this.tenderedCents() ?? 0));
+  readonly quickAmountsCents = computed(() => quickTenderAmountsCents(this.totalCents()));
+  /** Confirm needs a method; cash also needs tendered >= total. */
+  readonly canConfirmPayment = computed(() => {
+    const method = this.paymentMethod();
+    if (method === 'card') return true;
+    return method === 'cash' && isTenderSufficient(this.totalCents(), this.tenderedCents());
+  });
+  readonly offlineWarning = computed(() => !this.network.isOnline() || !this.network.apiReachable());
 
   constructor() {
     addIcons({ pencil, pencilOutline, trash, trashOutline, close, checkmark, chevronUp, chevronDown, add, remove });
@@ -165,39 +202,74 @@ export class OrderSummaryComponent {
   /**
    * Shows order confirmation with an order summary
    */
-  async showCashConfirmation(): Promise<void> {
-    if (this.isShowingCashConfirmation) return;
-    this.isShowingCashConfirmation = true;
+  showCashConfirmation(): void {
+    this.paymentMethod.set(null);
+    this.tenderedInput.set('');
+    this.paymentOpen.set(true);
+  }
 
-    const itemsText = this.orderItems()
-      .map((item) => {
-        const qty = item.quantity > 1 ? `${item.quantity} × ` : '';
-        const removed = item.modifiers
-          .filter((m) => m.quantity === 0)
-          .map((m) => `\n  – ${this.translate.instant('ORDER_SUMMARY.WITHOUT_MODIFIER', { name: m.name })}`)
-          .join('');
-        return `${qty}${item.productName} - ${this.moneyService.format(item.subtotal ?? 0)}${removed}`;
-      })
-      .join('\n');
+  closePayment(): void {
+    this.paymentOpen.set(false);
+  }
 
-    let message = `${this.translate.instant('ORDER_SUMMARY.ITEMS_LABEL')}:\n${itemsText}\n\n${this.translate.instant('ORDER_SUMMARY.TOTAL')}: ${this.moneyService.format(this.orderTotal())}`;
-    if (!this.network.isOnline() || !this.network.apiReachable()) {
-      message += `\n\n⚠ ${this.translate.instant('ORDER_SUMMARY.OFFLINE_WARNING.TITLE')} ${this.translate.instant('ORDER_SUMMARY.OFFLINE_WARNING.MESSAGE')}`;
+  selectPaymentMethod(method: PaymentMethod): void {
+    this.paymentMethod.set(method);
+    if (method === 'cash' && this.tenderedInput() === '') {
+      this.tenderedInput.set(this.formatCentsInput(this.totalCents()));
     }
+  }
 
-    try {
-      const accepted = await this.confirm({
-        header: this.translate.instant('ORDER_SUMMARY.COMPLETE_ORDER'),
-        message,
-        confirmText: this.translate.instant('COMMON.BUTTONS.CONFIRM'),
-        cancelText: this.translate.instant('COMMON.BUTTONS.CANCEL'),
-      });
-      if (accepted) {
-        await this.cashOrder();
-      }
-    } finally {
-      this.isShowingCashConfirmation = false;
-    }
+  setTenderedInput(value: string): void {
+    this.tenderedInput.set(value);
+  }
+
+  /** Fills the amount received with a quick button (exact total or a round amount). */
+  pickQuickAmount(cents: number): void {
+    this.tenderedInput.set(this.formatCentsInput(cents));
+  }
+
+  /** Quick amounts as a plain decimal string for the input ("12.5", "20"). */
+  private formatCentsInput(cents: number): string {
+    return (cents / 100).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
+  }
+
+  /** Builds the payment sent to the API; null while the dialog is not confirmable. */
+  buildPayment(): PaymentInput | null {
+    if (!this.canConfirmPayment()) return null;
+    if (this.paymentMethod() === 'card') return { method: 'card' };
+    return { method: 'cash', amountTenderedCents: this.tenderedCents() as number };
+  }
+
+  /** Confirms the dialog: closes it and submits the order with the chosen payment. */
+  async confirmPayment(): Promise<void> {
+    const payment = this.buildPayment();
+    if (!payment) return;
+    this.paymentOpen.set(false);
+    await this.cashOrder(payment);
+  }
+
+  // ===== Order details & notes =====
+
+  setOrderType(orderType: OrderType): void {
+    this.orderService.setOrderType(orderType);
+  }
+
+  onTableChange(value: string): void {
+    this.orderService.setTableLabel(value);
+  }
+
+  onCustomerChange(value: string): void {
+    this.orderService.setCustomerName(value);
+  }
+
+  /** Opens the note field of a line that has no note yet. */
+  openNote(itemId: string): void {
+    this.editingNoteId.set(itemId);
+  }
+
+  onNoteChange(itemId: string, value: string): void {
+    this.orderService.setItemNote(itemId, value);
+    if (!value.trim()) this.editingNoteId.set(null);
   }
 
   /**
@@ -207,7 +279,7 @@ export class OrderSummaryComponent {
    * 2. Printer selected but manually disconnected: notify user and don't attempt to reconnect
    * 3. Printer selected and disconnected for other reasons: attempt to reconnect and print
    */
-  private async cashOrder(): Promise<void> {
+  private async cashOrder(payment: PaymentInput): Promise<void> {
     const posId = this.posService.getSelectedPos()?.id;
     const tenantId = this.tenantService.getCurrentTenantId();
 
@@ -220,7 +292,7 @@ export class OrderSummaryComponent {
     if (!this.printer.selectedPrinter) {
       this.showToast('ORDER_SUMMARY.NO_PRINTER_SELECTED');
       // Continue with order submission even without printer
-      this.submitOrderWithoutPrinter(posId, tenantId);
+      this.submitOrderWithoutPrinter(posId, tenantId, payment);
       return;
     }
 
@@ -228,20 +300,20 @@ export class OrderSummaryComponent {
     if (this.printer.isUserManuallyDisconnected()) {
       this.showToast('ORDER_SUMMARY.PRINTER_DISCONNECTED');
       // Continue with order submission even without printer
-      this.submitOrderWithoutPrinter(posId, tenantId);
+      this.submitOrderWithoutPrinter(posId, tenantId, payment);
       return;
     }
 
     // Printer is selected and was not manually disconnected
     // Try to print if disconnected (device disconnection), or just print if already connected
-    this.submitOrderAndPrint(posId, tenantId);
+    this.submitOrderAndPrint(posId, tenantId, payment);
   }
 
   /**
    * Submits order without attempting to print
    */
-  private submitOrderWithoutPrinter(posId: string, tenantId: string): void {
-    this.orderService.submitOrder(posId, tenantId).subscribe({
+  private submitOrderWithoutPrinter(posId: string, tenantId: string, payment: PaymentInput): void {
+    this.orderService.submitOrder(posId, tenantId, payment).subscribe({
       next: async () => {
         try {
           this.showToast('ORDER_SUMMARY.ORDER_COMPLETED_NO_PRINT');
@@ -262,12 +334,17 @@ export class OrderSummaryComponent {
   /**
    * Submits order and attempts to print receipt
    */
-  private submitOrderAndPrint(posId: string, tenantId: string): void {
-    this.orderService.submitOrder(posId, tenantId).subscribe({
+  private submitOrderAndPrint(posId: string, tenantId: string, payment: PaymentInput): void {
+    // The cart is cleared on success: snapshot what the receipt needs first
+    const extras = receiptExtrasFor(payment, this.orderService.orderDetails(), this.totalCents());
+    const itemNotes = new Map(
+      this.orderItems().filter((i) => i.note).map((i) => [i.productId, i.note as string])
+    );
+    this.orderService.submitOrder(posId, tenantId, payment).subscribe({
       next: async (response) => {
         try {
           // Print receipt (will attempt to reconnect if necessary)
-          await this.printReceipt(response);
+          await this.printReceipt(response, extras, itemNotes);
           this.showToast('ORDER_SUMMARY.ORDER_COMPLETED');
           // Navigate to products page after successful order
           await this.router.navigate(['/products']);
@@ -287,18 +364,28 @@ export class OrderSummaryComponent {
   /**
    * Prints the receipt using PrinterService
    */
-  private async printReceipt(response: any): Promise<void> {
+  private async printReceipt(
+    response: any,
+    extras: ReceiptExtras,
+    itemNotes: ReadonlyMap<string, string>
+  ): Promise<void> {
     // Format receipt content
-    const receiptContent = this.formatReceipt(response);
+    const receiptContent = this.formatReceipt(response, extras, itemNotes);
 
     await this.printer.printReceipt(receiptContent);
   }
 
   /**
-   * Formats order response for receipt printing
+   * Formats order response for receipt printing: items (with their notes),
+   * order type/table/customer and the payment (tendered and change for cash).
    */
-  private formatReceipt(response: any): string {
+  formatReceipt(response: any, extras: ReceiptExtras, itemNotes: ReadonlyMap<string, string>): string {
     let receipt = '';
+
+    const info = receiptOrderInfoLines(extras);
+    if (info.length > 0) {
+      receipt += `${info.join('\n')}\n\n`;
+    }
 
     if (response.items && response.items.length > 0) {
       response.items.forEach((item: any) => {
@@ -308,6 +395,10 @@ export class OrderSummaryComponent {
             receipt += ` - ${mod.name}\n`;
           });
         }
+        const note = item.note ?? itemNotes.get(item.productId);
+        receiptItemNoteLines(note).forEach((line) => {
+          receipt += `${line}\n`;
+        });
         const formattedAmount = this.moneyService.format(item.lineTotal);
         receipt += `Subtotal ------------ ${formattedAmount}\n\n`;
       });
@@ -315,6 +406,9 @@ export class OrderSummaryComponent {
 
     const formattedTotal = this.moneyService.format(response.totalAmount);
     receipt += `------  Total: ${formattedTotal} ------\n`;
+    receiptPaymentLines(extras.payment, (amount) => this.moneyService.format(amount)).forEach((line) => {
+      receipt += `${line}\n`;
+    });
     receipt += `Date: ${new Date().toLocaleString()}\n`;
 
     return receipt;

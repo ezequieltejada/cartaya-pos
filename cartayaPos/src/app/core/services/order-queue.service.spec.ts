@@ -207,6 +207,66 @@ describe('OrderQueueService', () => {
     });
   });
 
+  describe('payment, notes and order details', () => {
+    const richPayload = (): OrderPayload => ({
+      items: [{ productId: 'prod-123', quantity: 1, note: 'no onions', modifiers: [] }],
+      totalAmount: 16.5,
+      currency: 'USD',
+      orderType: 'dine_in',
+      tableLabel: '12',
+      customerName: 'Ana',
+      payment: { method: 'cash', amountTenderedCents: 2000 },
+    });
+
+    it('keeps the new fields in the queued entry', async () => {
+      const queueId = await service.enqueue(richPayload(), 'pos-123', 'tenant-456');
+
+      expect(service.getQueueEntry(queueId)?.payload).toEqual(richPayload());
+    });
+
+    it('resends payment, notes, type, table and customer on retry', async () => {
+      const queueId = await service.enqueue(richPayload(), 'pos-123', 'tenant-456');
+
+      const retry = service.retryOne(queueId);
+      const req = await nextOrderRequest();
+      expect(req.request.body).toEqual(richPayload());
+      req.flush({ orderId: 'order-1' });
+      await retry;
+    });
+
+    it('does not retry a PAYMENT_INSUFFICIENT order: it is rejected with its code', async () => {
+      const queueId = await service.enqueue(richPayload(), 'pos-123', 'tenant-456');
+
+      await answerOrderRequest(service.retryOne(queueId), (req) =>
+        req.flush({ code: 'PAYMENT_INSUFFICIENT' }, { status: 400, statusText: 'Bad Request' })
+      );
+
+      const entry = service.getQueueEntry(queueId);
+      expect(entry?.status).toBe('rejected');
+      expect(entry?.rejection?.code).toBe('PAYMENT_INSUFFICIENT');
+    });
+
+    it('moves a rejected order back to the cart with its line notes', async () => {
+      const queueId = await service.enqueue(
+        {
+          items: [{ productId: 'prod-B', quantity: 1, note: 'extra hot', modifiers: [] }],
+          totalAmount: 3,
+          currency: 'USD',
+        },
+        'pos-123',
+        'tenant-456'
+      );
+      await seed(queueId, {
+        status: 'rejected',
+        rejection: { httpStatus: 400, code: 'VALIDATION_ERROR', params: {}, rejectedAt: new Date().toISOString() },
+      });
+
+      await expect(service.moveRejectedOrderToCart(queueId)).resolves.toBe('moved');
+
+      expect(cart().orderItems()[0].note).toBe('extra hot');
+    });
+  });
+
   describe('getQueueEntry()', () => {
     it('should return the entry by ID', async () => {
       const queueId = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456');

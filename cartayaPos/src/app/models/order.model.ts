@@ -136,6 +136,9 @@ export interface OrderItem {
    */
   notes?: string | null;
 
+  /** Free-text note for the kitchen (max 140 characters); null/absent when none. */
+  note?: string | null;
+
   /**
    * Calculated subtotal for this order item
    * Formula: (basePrice + Σ(modifier.priceDelta × quantity)) × quantity
@@ -219,7 +222,53 @@ export interface Order {
    * undefined for draft orders (OrderService)
    * @example "received" or "completed"
    */
-  status?: 'received' | 'completed';
+  status?: OrderStatus;
+
+  /** When the status last changed (ISO 8601). */
+  statusChangedAt?: string | null;
+
+  /** Why the order was cancelled (only when status is 'cancelled'). */
+  cancelReason?: string | null;
+
+  /** User id of who cancelled the order. */
+  cancelledBy?: string | null;
+
+  /** Dine in or take away. */
+  orderType?: OrderType;
+
+  /** Table label (dine_in only). */
+  tableLabel?: string | null;
+
+  customerName?: string | null;
+
+  /** Payment recorded at creation; method is null for orders created without payment info. */
+  payment?: OrderPayment | null;
+}
+
+/** Order lifecycle: received -> preparing -> ready -> completed; cancelled from received/preparing. */
+export type OrderStatus = 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled';
+
+export type OrderType = 'dine_in' | 'take_away';
+
+export type PaymentMethod = 'cash' | 'card';
+
+/** Payment info as returned by the API (amounts in cents). */
+export interface OrderPayment {
+  method: PaymentMethod | null;
+  amountTenderedCents: number | null;
+  changeCents: number | null;
+}
+
+/** Payment sent when creating an order. */
+export type PaymentInput =
+  | { method: 'card' }
+  | { method: 'cash'; amountTenderedCents: number };
+
+/** Order-level details chosen in the cart (not part of any line). */
+export interface OrderDetails {
+  orderType: OrderType;
+  tableLabel: string;
+  customerName: string;
 }
 
 /**
@@ -274,6 +323,10 @@ export interface SubmitOrderResponse {
   }>;
   totalAmount: number;
   currency: string;
+  orderType?: OrderType;
+  tableLabel?: string | null;
+  customerName?: string | null;
+  payment?: OrderPayment | null;
 }
 
 /**

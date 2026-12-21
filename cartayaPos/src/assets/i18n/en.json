@@ -163,6 +163,25 @@
       "NOT_ASSIGNED": "You are not assigned to this PoS, so the order was not sent. Ask the owner to assign you to it or choose another PoS.",
       "POS_NOT_FOUND": "This PoS no longer exists. Please choose another PoS; your cart has been kept."
     },
+    "ORDER_TYPE": "Order type",
+    "DINE_IN": "Dine in",
+    "TAKE_AWAY": "Take away",
+    "TABLE": "Table",
+    "TABLE_PLACEHOLDER": "e.g. 12",
+    "CUSTOMER_NAME": "Customer name (optional)",
+    "ADD_NOTE": "Add note",
+    "EDIT_NOTE": "Edit note",
+    "NOTE_PLACEHOLDER": "Note for the kitchen (optional)",
+    "PAYMENT": {
+      "METHOD": "Payment method",
+      "CASH": "Cash",
+      "CARD": "Card",
+      "TENDERED": "Amount received",
+      "EXACT": "Exact",
+      "CHANGE": "Change",
+      "NOT_ENOUGH": "The amount received is less than the total",
+      "CHOOSE_METHOD": "Choose a payment method"
+    },
     "OFFLINE_WARNING": {
       "TITLE": "Offline: stock can't be verified.",
       "MESSAGE": "The order may be rejected when the connection comes back."
@@ -203,6 +222,35 @@
     "TOTAL": "Total",
     "PRINT": "Print receipt",
     "PRINTING": "Printing...",
+    "ORDER_TYPE": "Order type",
+    "DINE_IN": "Dine in",
+    "TAKE_AWAY": "Take away",
+    "TABLE": "Table",
+    "CUSTOMER": "Customer",
+    "NOTE": "Note",
+    "PAYMENT_SECTION": "Payment",
+    "PAYMENT_METHOD": "Method",
+    "PAYMENT_CASH": "Cash",
+    "PAYMENT_CARD": "Card",
+    "NO_PAYMENT": "Not recorded",
+    "TENDERED": "Amount received",
+    "CHANGE": "Change",
+    "CANCEL_REASON": "Cancellation reason",
+    "STATUS_UPDATED": "Order status updated",
+    "ACTIONS": {
+      "PREPARING": "Start preparing",
+      "READY": "Mark ready",
+      "COMPLETED": "Complete",
+      "CANCEL": "Cancel order"
+    },
+    "CANCEL_DIALOG": {
+      "TITLE": "Cancel this order?",
+      "MESSAGE": "Tell us why. The reason is required.",
+      "REASON_PLACEHOLDER": "Reason",
+      "REASON_REQUIRED": "Enter a reason (up to 140 characters)",
+      "CONFIRM": "Cancel order",
+      "KEEP": "Keep order"
+    },
     "BACK": "Back"
   },
   "MENU": {
@@ -278,9 +326,15 @@
     "ORDER_PREFIX": "Order #",
     "STATUS": {
       "RECEIVED": "Received",
+      "PREPARING": "Preparing",
+      "READY": "Ready",
       "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
       "UNKNOWN": "Other"
     },
+    "FILTER_LABEL": "Filter by status",
+    "FILTER_ALL": "All",
+    "EMPTY_FILTERED": "No orders with this status in the last 24 hours",
     "ERROR_MISSING_INFO": "Tenant or POS information is missing",
     "ERROR_LOAD_FAILED": "Failed to load order history"
   },
@@ -319,6 +373,8 @@
     "PRODUCT_INACTIVE": "This product is no longer available.",
     "MODIFIER_INACTIVE": "This modifier is no longer available.",
     "MODIFIER_NOT_ATTACHED": "This modifier can't be used with this product.",
+    "PAYMENT_INSUFFICIENT": "The amount received is less than the order total. Enter at least the total.",
+    "INVALID_STATUS_TRANSITION": "This order can't move to that status. Refresh and try again.",
     "CONFLICT": "This conflicts with existing data.",
     "DUPLICATE_NAME": "That name is already in use.",
     "DUPLICATE_SLUG": "That identifier is already in use.",

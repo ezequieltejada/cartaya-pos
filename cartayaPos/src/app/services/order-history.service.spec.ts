@@ -395,7 +395,7 @@ describe('OrderHistoryService', () => {
         .subscribe(
           () => done(new Error('should have failed')),
           (error) => {
-            expect(error.message).toContain("'received' or 'completed'");
+            expect(error.message).toContain('received, preparing, ready, completed, cancelled');
             done();
           }
         );

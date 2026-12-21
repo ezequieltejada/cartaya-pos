@@ -3,7 +3,10 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  OrderDetails,
   OrderItem,
+  OrderType,
+  PaymentInput,
   SelectedModifier,
   SubmitOrderResponse
 } from '../../models/order.model';
@@ -24,6 +27,17 @@ interface StoredOrderState {
 
 /** Maximum quantity of a single cart line. */
 export const MAX_LINE_QUANTITY = 99;
+
+/** API limits for the free-text fields. */
+export const MAX_NOTE_LENGTH = 140;
+export const MAX_TABLE_LABEL_LENGTH = 20;
+export const MAX_CUSTOMER_NAME_LENGTH = 60;
+
+const DEFAULT_ORDER_DETAILS: OrderDetails = {
+  orderType: 'take_away',
+  tableLabel: '',
+  customerName: '',
+};
 
 /**
  * Key identifying a cart line configuration (product + modifiers).
@@ -91,6 +105,11 @@ export class OrderService {
    * Loading state during order submission
    */
   readonly isSubmitting = signal<boolean>(false);
+
+  private readonly _orderDetails = signal<OrderDetails>({ ...DEFAULT_ORDER_DETAILS });
+
+  /** Order-level details: type (default take away), table (dine in only) and customer. */
+  readonly orderDetails = this._orderDetails.asReadonly();
 
   // ===== Computed Signals =====
 
@@ -165,8 +184,9 @@ export class OrderService {
    * @param product The base product being ordered
    * @param modifiers Array of selected modifiers with quantities
    * @param quantity Units of the line to add (defaults to 1)
+   * @param note Optional kitchen note for a new line (max 140 characters)
    */
-  addConfiguredProduct(product: Product, modifiers: SelectedModifier[], quantity = 1): void {
+  addConfiguredProduct(product: Product, modifiers: SelectedModifier[], quantity = 1, note?: string): void {
     // Validate product
     if (!product.id || !product.name || product.defaultPrice?.amount === undefined) {
       this.log.error('Invalid product: missing required fields', undefined, {
@@ -200,6 +220,7 @@ export class OrderService {
       quantity: lineQuantity,
       modifiers,
       subtotal,
+      ...(note?.trim() ? { note: note.trim().slice(0, MAX_NOTE_LENGTH) } : {}),
     };
 
     // Update signal by appending new item
@@ -226,6 +247,36 @@ export class OrderService {
     );
     this.orderItems.set(updated);
     this.saveOrderToStorage();
+  }
+
+  /** Sets (or clears, when blank) the kitchen note of a cart line; capped at 140 characters. */
+  setItemNote(itemId: string, note: string): void {
+    const text = note.trim().slice(0, MAX_NOTE_LENGTH);
+    const updated = this.orderItems().map((item) => {
+      if (item.id !== itemId) return item;
+      const updatedItem: OrderItem = { ...item, note: text };
+      if (!text) delete updatedItem.note;
+      return updatedItem;
+    });
+    this.orderItems.set(updated);
+    this.saveOrderToStorage();
+  }
+
+  /** Chooses dine in / take away. Switching to take away drops the table label. */
+  setOrderType(orderType: OrderType): void {
+    this._orderDetails.update((d) => ({
+      ...d,
+      orderType,
+      tableLabel: orderType === 'dine_in' ? d.tableLabel : '',
+    }));
+  }
+
+  setTableLabel(tableLabel: string): void {
+    this._orderDetails.update((d) => ({ ...d, tableLabel: tableLabel.slice(0, MAX_TABLE_LABEL_LENGTH) }));
+  }
+
+  setCustomerName(customerName: string): void {
+    this._orderDetails.update((d) => ({ ...d, customerName: customerName.slice(0, MAX_CUSTOMER_NAME_LENGTH) }));
   }
 
   /**
@@ -314,6 +365,7 @@ export class OrderService {
    */
   clearOrder(): void {
     this.orderItems.set([]);
+    this._orderDetails.set({ ...DEFAULT_ORDER_DETAILS });
     this.removeOrderFromStorage();
   }
 
@@ -325,15 +377,21 @@ export class OrderService {
    */
   submitOrder(
     posId: string,
-    tenantId: string
+    tenantId: string,
+    payment?: PaymentInput
   ): Observable<SubmitOrderResponse> {
     this.isSubmitting.set(true);
+
+    const details = this._orderDetails();
+    const tableLabel = details.orderType === 'dine_in' ? details.tableLabel.trim() : '';
+    const customerName = details.customerName.trim();
 
     // Construct API payload
     const payload = {
       items: this.orderItems().map((item) => ({
         productId: item.productId,
         quantity: item.quantity,
+        ...(item.note?.trim() ? { note: item.note.trim() } : {}),
         // Removed default ingredients (quantity 0) are cart-only: the API contract has no field for them
         modifiers: item.modifiers.filter((m) => m.quantity > 0).map((m) => ({
           modifierId: m.modifierId,
@@ -342,6 +400,10 @@ export class OrderService {
       })),
       totalAmount: this.orderTotal(),
       currency: this.currency(),
+      orderType: details.orderType,
+      ...(tableLabel ? { tableLabel } : {}),
+      ...(customerName ? { customerName } : {}),
+      ...(payment ? { payment } : {}),
     };
 
     const url = `${this.API_URL}/tenants/${tenantId}/pos/${posId}/orders`;
