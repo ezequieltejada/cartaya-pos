@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(orca browser *)",
+      "Bash(orca browser)",
+      "Bash(orca tab *)",
+      "Bash(orca snapshot *)",
+      "Bash(orca click *)",
+      "Bash(orca fill *)",
+      "Bash(orca eval *)",
+      "Bash(orca screenshot *)",
+      "Bash(orca network *)",
+      "Bash(orca console *)",
+      "Bash(/home/node/.orca/cli/bin/orca browser *)",
+      "Bash(/home/node/.orca/cli/bin/orca tab *)",
+      "Bash(/home/node/.orca/cli/bin/orca snapshot *)",
+      "Bash(/home/node/.orca/cli/bin/orca click *)",
+      "Bash(/home/node/.orca/cli/bin/orca fill *)",
+      "Bash(/home/node/.orca/cli/bin/orca eval *)",
+      "Bash(/home/node/.orca/cli/bin/orca screenshot *)",
+      "Bash(/home/node/.orca/cli/bin/orca network *)",
+      "Bash(/home/node/.orca/cli/bin/orca console *)",
+      "Bash(\"${ORCA_CLI_COMMAND:-orca}\" browser *)"
+    ]
+  }
+}
