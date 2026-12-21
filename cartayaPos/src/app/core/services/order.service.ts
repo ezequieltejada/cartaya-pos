@@ -334,7 +334,8 @@ export class OrderService {
       items: this.orderItems().map((item) => ({
         productId: item.productId,
         quantity: item.quantity,
-        modifiers: item.modifiers.map((m) => ({
+        // Removed default ingredients (quantity 0) are cart-only: the API contract has no field for them
+        modifiers: item.modifiers.filter((m) => m.quantity > 0).map((m) => ({
           modifierId: m.modifierId,
           quantity: m.quantity,
         })),

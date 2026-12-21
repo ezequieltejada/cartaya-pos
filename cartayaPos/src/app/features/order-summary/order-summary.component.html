@@ -30,11 +30,16 @@
 
           <ul class="line__mods" *ngIf="item.modifiers.length > 0">
             <li class="type-body-sm line__mod" *ngFor="let modifier of item.modifiers">
-              <span>
-                {{ modifier.name }}
-                <span *ngIf="modifier.quantity > 1">×{{ modifier.quantity }}</span>
+              <span *ngIf="modifier.quantity === 0" class="line__mod-removed">
+                {{ 'ORDER_SUMMARY.WITHOUT_MODIFIER' | translate: { name: modifier.name } }}
               </span>
-              <span class="line__mod-price">{{ formatModifierPrice(modifier) }}</span>
+              <ng-container *ngIf="modifier.quantity !== 0">
+                <span>
+                  {{ modifier.name }}
+                  <span *ngIf="modifier.quantity > 1">×{{ modifier.quantity }}</span>
+                </span>
+                <span class="line__mod-price">{{ formatModifierPrice(modifier) }}</span>
+              </ng-container>
             </li>
           </ul>
 

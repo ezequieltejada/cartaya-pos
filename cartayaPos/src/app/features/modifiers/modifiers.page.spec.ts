@@ -408,6 +408,17 @@ describe('ModifiersPage', () => {
       }, 100);
     });
 
+    it('should keep a removed default ingredient as quantity 0', async () => {
+      const sugar: Modifier = { ...mockModifiers[0], id: 'mod-sugar', name: 'Azúcar', default: true, isRemovable: true, includedQuantity: 1 };
+      component.modifiersList.set([sugar]);
+      component.selectedModifiers.set(new Map([['mod-sugar', 0]]));
+
+      await component.confirmSelection();
+
+      const modifiers = orderService.addConfiguredProduct.mock.lastCall![1] as SelectedModifier[];
+      expect(modifiers).toEqual([expect.objectContaining({ modifierId: 'mod-sugar', quantity: 0 })]);
+    });
+
     it('should do nothing when the product is not set', async () => {
       component.product.set(null);
 

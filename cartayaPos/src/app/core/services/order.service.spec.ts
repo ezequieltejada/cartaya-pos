@@ -662,6 +662,18 @@ describe('OrderService', () => {
       req.flush({ orderId: 'order-1', status: 'received', createdAt: new Date().toISOString(), items: [], totalAmount: 17.99, currency: 'EUR' });
     });
 
+    it('should not send removed default ingredients (quantity 0) to the API', () => {
+      const removed = [{ modifierId: 'mod-removed', name: 'Azúcar', priceDelta: 0, quantity: 0, includedQuantity: 1 }];
+      service.clearOrder();
+      service.addConfiguredProduct(mockProduct, removed);
+
+      service.submitOrder(posId, tenantId).subscribe();
+
+      const req = httpMock.expectOne((r) => r.url.includes(`/tenants/${tenantId}/pos/${posId}/orders`));
+      expect(req.request.body.items[0].modifiers).toEqual([]);
+      req.flush({ orderId: 'order-1', status: 'received', createdAt: new Date().toISOString(), items: [], totalAmount: 0, currency: 'EUR' });
+    });
+
     it('should construct correct request payload', (done) => {
       storageService.remove.mockReturnValue(Promise.resolve());
 
