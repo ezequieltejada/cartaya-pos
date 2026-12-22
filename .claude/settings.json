@@ -193,7 +193,8 @@
       "Bash(/home/node/.orca/cli/bin/orca viewport *)",
       "Bash(/home/node/.orca/cli/bin/orca wait)",
       "Bash(/home/node/.orca/cli/bin/orca wait *)",
-      "Bash(\"${ORCA_CLI_COMMAND:-orca}\" browser *)"
+      "Bash(\"${ORCA_CLI_COMMAND:-orca}\" browser *)",
+      "Read(//tmp/orca-browser-screenshots/**)"
     ]
   }
 }
