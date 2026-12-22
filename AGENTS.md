@@ -76,6 +76,7 @@ Agents use only Orca's built-in browser (run `orca skills get orca-cli` for the 
 - Act: `orca click --page <id> --element <ref>`, `orca fill --page <id> --element <ref> --value <text>`
 - Capture: `orca screenshot --page <id>`
 - Close your tab when done (`orca tab close`).
+- Call each `orca browser ...` / `orca tab|snapshot|click|fill|eval|screenshot|network|console ...` as its own command: no `$ORCA_CLI_COMMAND` expansion, no `&&`, `;` or pipes, no `VAR=...;` prefix. `.claude/settings.json` allows exactly these forms without approval; chained or expanded commands won't match and will prompt.
 
 Cross-part dev connections (POS, webapp, API) use only full Tailscale MagicDNS URLs: api `https://cartaya-api-dev.tailbc95f3.ts.net`, pos `https://cartaya-pos-dev.tailbc95f3.ts.net`, webapp `https://cartaya-webapp-dev.tailbc95f3.ts.net`.
 
