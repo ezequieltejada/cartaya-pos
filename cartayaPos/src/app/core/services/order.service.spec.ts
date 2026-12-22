@@ -674,6 +674,108 @@ describe('OrderService', () => {
       req.flush({ orderId: 'order-1', status: 'received', createdAt: new Date().toISOString(), items: [], totalAmount: 0, currency: 'EUR' });
     });
 
+    describe('payment, notes and order details', () => {
+      const ordersReq = () =>
+        httpMock.expectOne((r) => r.url.includes(`/tenants/${tenantId}/pos/${posId}/orders`));
+      const flushOk = (req: ReturnType<typeof ordersReq>) =>
+        req.flush({ orderId: 'order-1', status: 'received', createdAt: new Date().toISOString(), items: [], totalAmount: 0, currency: 'EUR' });
+
+      it('defaults to take away with no table, customer, note or payment', () => {
+        service.submitOrder(posId, tenantId).subscribe();
+
+        const req = ordersReq();
+        expect(req.request.body.orderType).toBe('take_away');
+        expect(req.request.body.tableLabel).toBeUndefined();
+        expect(req.request.body.customerName).toBeUndefined();
+        expect(req.request.body.payment).toBeUndefined();
+        expect(req.request.body.items[0].note).toBeUndefined();
+        flushOk(req);
+      });
+
+      it('sends a cash payment with the tendered amount in cents', () => {
+        service.submitOrder(posId, tenantId, { method: 'cash', amountTenderedCents: 2000 }).subscribe();
+
+        const req = ordersReq();
+        expect(req.request.body.payment).toEqual({ method: 'cash', amountTenderedCents: 2000 });
+        flushOk(req);
+      });
+
+      it('sends a card payment without an amount', () => {
+        service.submitOrder(posId, tenantId, { method: 'card' }).subscribe();
+
+        const req = ordersReq();
+        expect(req.request.body.payment).toEqual({ method: 'card' });
+        flushOk(req);
+      });
+
+      it('sends dine in with the trimmed table label and customer name', () => {
+        service.setOrderType('dine_in');
+        service.setTableLabel(' 12 ');
+        service.setCustomerName(' Ana ');
+
+        service.submitOrder(posId, tenantId).subscribe();
+
+        const req = ordersReq();
+        expect(req.request.body.orderType).toBe('dine_in');
+        expect(req.request.body.tableLabel).toBe('12');
+        expect(req.request.body.customerName).toBe('Ana');
+        flushOk(req);
+      });
+
+      it('never sends a table label for take away', () => {
+        service.setOrderType('dine_in');
+        service.setTableLabel('12');
+        service.setOrderType('take_away');
+
+        service.submitOrder(posId, tenantId).subscribe();
+
+        const req = ordersReq();
+        expect(req.request.body.orderType).toBe('take_away');
+        expect(req.request.body.tableLabel).toBeUndefined();
+        flushOk(req);
+      });
+
+      it('caps table label (20), customer name (60) and notes (140)', () => {
+        service.setOrderType('dine_in');
+        service.setTableLabel('x'.repeat(30));
+        service.setCustomerName('y'.repeat(80));
+        service.setItemNote(service.orderItems()[0].id as string, 'n'.repeat(200));
+
+        expect(service.orderDetails().tableLabel.length).toBe(20);
+        expect(service.orderDetails().customerName.length).toBe(60);
+        expect(service.orderItems()[0].note?.length).toBe(140);
+        service.submitOrder(posId, tenantId).subscribe();
+        flushOk(ordersReq());
+      });
+
+      it('sends the line note and drops blank notes', () => {
+        const id = service.orderItems()[0].id as string;
+        service.setItemNote(id, '  no onions  ');
+        service.submitOrder(posId, tenantId).subscribe();
+
+        const req = ordersReq();
+        expect(req.request.body.items[0].note).toBe('no onions');
+        flushOk(req);
+
+        service.clearOrder();
+        service.addConfiguredProduct(mockProduct, mockModifiers);
+        const id2 = service.orderItems()[0].id as string;
+        service.setItemNote(id2, 'x');
+        service.setItemNote(id2, '   ');
+        expect(service.orderItems()[0].note).toBeUndefined();
+      });
+
+      it('resets the order details when the order is cleared', () => {
+        service.setOrderType('dine_in');
+        service.setTableLabel('3');
+        service.setCustomerName('Bo');
+
+        service.clearOrder();
+
+        expect(service.orderDetails()).toEqual({ orderType: 'take_away', tableLabel: '', customerName: '' });
+      });
+    });
+
     it('should construct correct request payload', (done) => {
       storageService.remove.mockReturnValue(Promise.resolve());
 

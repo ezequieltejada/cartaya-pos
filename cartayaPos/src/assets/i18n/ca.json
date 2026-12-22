@@ -163,6 +163,25 @@
       "NOT_ASSIGNED": "No estàs assignat a aquest punt de venda, per tant la comanda no s'ha enviat. Demana al propietari que t'hi assigni o tria un altre punt de venda.",
       "POS_NOT_FOUND": "Aquest punt de venda ja no existeix. Tria'n un altre; el teu carret s'ha conservat."
     },
+    "ORDER_TYPE": "Tipus de comanda",
+    "DINE_IN": "Al local",
+    "TAKE_AWAY": "Per emportar",
+    "TABLE": "Taula",
+    "TABLE_PLACEHOLDER": "p. ex. 12",
+    "CUSTOMER_NAME": "Nom del client (opcional)",
+    "ADD_NOTE": "Afegeix nota",
+    "EDIT_NOTE": "Edita la nota",
+    "NOTE_PLACEHOLDER": "Nota per a la cuina (opcional)",
+    "PAYMENT": {
+      "METHOD": "Mètode de pagament",
+      "CASH": "Efectiu",
+      "CARD": "Targeta",
+      "TENDERED": "Import rebut",
+      "EXACT": "Exacte",
+      "CHANGE": "Canvi",
+      "NOT_ENOUGH": "L'import rebut és menor que el total",
+      "CHOOSE_METHOD": "Tria un mètode de pagament"
+    },
     "OFFLINE_WARNING": {
       "TITLE": "Sense connexió: no es pot verificar l'estoc.",
       "MESSAGE": "La comanda pot ser rebutjada quan torni la connexió."
@@ -253,9 +272,15 @@
     "ORDER_PREFIX": "Comanda #",
     "STATUS": {
       "RECEIVED": "Rebut",
+      "PREPARING": "En preparació",
+      "READY": "Llesta",
       "COMPLETED": "Completat",
+      "CANCELLED": "Cancel·lada",
       "UNKNOWN": "Altre"
     },
+    "FILTER_LABEL": "Filtra per estat",
+    "FILTER_ALL": "Totes",
+    "EMPTY_FILTERED": "No hi ha comandes amb aquest estat en les últimes 24 hores",
     "ERROR_MISSING_INFO": "Falta informació de l'inquilí o PdV",
     "ERROR_LOAD_FAILED": "Error en carregar l'historial de comandes"
   },
@@ -271,6 +296,35 @@
     "TOTAL": "Total",
     "PRINT": "Imprimeix el rebut",
     "PRINTING": "Imprimint...",
+    "ORDER_TYPE": "Tipus de comanda",
+    "DINE_IN": "Al local",
+    "TAKE_AWAY": "Per emportar",
+    "TABLE": "Taula",
+    "CUSTOMER": "Client",
+    "NOTE": "Nota",
+    "PAYMENT_SECTION": "Pagament",
+    "PAYMENT_METHOD": "Mètode",
+    "PAYMENT_CASH": "Efectiu",
+    "PAYMENT_CARD": "Targeta",
+    "NO_PAYMENT": "Sense registrar",
+    "TENDERED": "Import rebut",
+    "CHANGE": "Canvi",
+    "CANCEL_REASON": "Motiu de cancel·lació",
+    "STATUS_UPDATED": "Estat de la comanda actualitzat",
+    "ACTIONS": {
+      "PREPARING": "Comença a preparar",
+      "READY": "Marca com a llesta",
+      "COMPLETED": "Completa",
+      "CANCEL": "Cancel·la la comanda"
+    },
+    "CANCEL_DIALOG": {
+      "TITLE": "Vols cancel·lar aquesta comanda?",
+      "MESSAGE": "Indica el motiu. És obligatori.",
+      "REASON_PLACEHOLDER": "Motiu",
+      "REASON_REQUIRED": "Escriu un motiu (màxim 140 caràcters)",
+      "CONFIRM": "Cancel·la la comanda",
+      "KEEP": "Mantén la comanda"
+    },
     "BACK": "Enrere"
   },
   "MENU": {
@@ -319,6 +373,8 @@
     "PRODUCT_INACTIVE": "Aquest producte ja no està disponible.",
     "MODIFIER_INACTIVE": "Aquest modificador ja no està disponible.",
     "MODIFIER_NOT_ATTACHED": "Aquest modificador no es pot utilitzar amb aquest producte.",
+    "PAYMENT_INSUFFICIENT": "L'import rebut és menor que el total de la comanda. Introdueix com a mínim el total.",
+    "INVALID_STATUS_TRANSITION": "Aquesta comanda no pot passar a aquest estat. Actualitza i torna-ho a provar.",
     "CONFLICT": "Això entra en conflicte amb dades existents.",
     "DUPLICATE_NAME": "Aquest nom ja està en ús.",
     "DUPLICATE_SLUG": "Aquest identificador ja està en ús.",

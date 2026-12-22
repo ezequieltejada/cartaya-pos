@@ -9,6 +9,7 @@ import { translateLoadError } from '../core/utils/api-error';
 import {
   Order,
   OrderHistoryResponse,
+  OrderStatus,
 } from '../models/order.model';
 
 /**
@@ -53,7 +54,8 @@ export class OrderHistoryService {
     posId: string,
     hours: number = 24,
     limit: number = 50,
-    offset: number = 0
+    offset: number = 0,
+    status?: OrderStatus
   ): Observable<Order[]> {
     // Validate inputs
     if (!tenantId || !posId) {
@@ -73,11 +75,14 @@ export class OrderHistoryService {
     const since = new Date(now.getTime() - hours * 60 * 60 * 1000);
 
     // Build query parameters
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set('dateFrom', since.toISOString())
       .set('dateTo', now.toISOString())
       .set('limit', limit.toString())
       .set('offset', offset.toString());
+    if (status) {
+      params = params.set('status', status);
+    }
 
     // Construct the API endpoint URL
     const url = `${this.API_URL}/api/tenants/${tenantId}/pos/${posId}/orders`;
@@ -88,6 +93,28 @@ export class OrderHistoryService {
         map((response) => response.data),
         catchError((error) => this.handleError(error))
       );
+  }
+
+  /**
+   * Moves an order to a new status (PATCH .../orders/{orderId}/status).
+   * `reason` is required (max 140 chars) when cancelling. Errors keep the API
+   * error (code) so callers can translate INVALID_STATUS_TRANSITION etc.
+   */
+  updateOrderStatus(
+    tenantId: string,
+    posId: string,
+    orderId: string,
+    status: OrderStatus,
+    reason?: string
+  ): Observable<Order> {
+    const url = `${this.API_URL}/api/tenants/${tenantId}/pos/${posId}/orders/${orderId}/status`;
+    const body = status === 'cancelled' ? { status, reason: reason?.trim() } : { status };
+    return this.http.patch<Order>(url, body, { withCredentials: true }).pipe(
+      catchError((error) => {
+        this.log.error('Order status update failed', undefined, { status: error?.status });
+        return throwError(() => error);
+      })
+    );
   }
 
   /**
@@ -181,7 +208,7 @@ export class OrderHistoryService {
   getOrderHistoryByStatus(
     tenantId: string,
     posId: string,
-    status: 'received' | 'completed',
+    status: OrderStatus,
     hours: number = 24,
     limit: number = 50,
     offset: number = 0
@@ -193,9 +220,9 @@ export class OrderHistoryService {
       );
     }
 
-    if (!status || !['received', 'completed'].includes(status)) {
+    if (!status || !['received', 'preparing', 'ready', 'completed', 'cancelled'].includes(status)) {
       return throwError(
-        () => new Error("status must be either 'received' or 'completed'")
+        () => new Error('status must be one of received, preparing, ready, completed, cancelled')
       );
     }
 

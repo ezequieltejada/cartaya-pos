@@ -15,6 +15,7 @@
     { "method": "GET", "path": "/api/tenants/{tenantId}/pos" },
     { "method": "GET", "path": "/api/tenants/{tenantId}/pos/{posId}/orders" },
     { "method": "POST", "path": "/api/tenants/{tenantId}/pos/{posId}/orders" },
+    { "method": "PATCH", "path": "/api/tenants/{tenantId}/pos/{posId}/orders/{orderId}/status" },
     { "method": "GET", "path": "/api/tenants/{tenantId}/settings" },
     { "method": "GET", "path": "/api/users/me/settings" },
     { "method": "PATCH", "path": "/api/users/me/settings" },

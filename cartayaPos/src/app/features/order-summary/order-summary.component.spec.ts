@@ -7,7 +7,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { StockService } from '../../core/services/stock.service';
 import { createStockStub } from '../../../testing/stock-stub';
-import { OrderItem, SelectedModifier } from '../../models/order.model';
+import { OrderDetails, OrderItem, SelectedModifier } from '../../models/order.model';
 import { NetworkService } from '../../core/services/network.service';
 import { OrderService } from '../../core/services/order.service';
 import { PosService } from '../../core/services/pos.service';
@@ -26,6 +26,7 @@ describe('OrderSummaryComponent', () => {
   let fixture: ComponentFixture<OrderSummaryComponent>;
   let mockOrderService: SpyObj<OrderService>;
   let orderItemsSig: WritableSignal<OrderItem[]>;
+  let orderDetailsSig: WritableSignal<OrderDetails>;
   let orderTotalSig: WritableSignal<number>;
   let itemCountSig: WritableSignal<number>;
   let hasItemsSig: WritableSignal<boolean>;
@@ -105,10 +106,12 @@ describe('OrderSummaryComponent', () => {
     itemCountSig = signal(0);
     hasItemsSig = signal(false);
 
+    orderDetailsSig = signal<OrderDetails>({ orderType: 'take_away', tableLabel: '', customerName: '' });
     mockOrderService = createSpyObj(
       'OrderService',
-      ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'updateItemModifiers', 'clearOrder', 'submitOrder', 'repriceItems', 'remainingStock'],
+      ['addConfiguredProduct', 'removeItem', 'setItemQuantity', 'setItemNote', 'setOrderType', 'setTableLabel', 'setCustomerName', 'updateItemModifiers', 'clearOrder', 'submitOrder', 'repriceItems', 'remainingStock'],
       {
+        orderDetails: orderDetailsSig,
         orderItems: orderItemsSig,
         orderTotal: orderTotalSig,
         itemCount: itemCountSig,
@@ -274,44 +277,135 @@ describe('OrderSummaryComponent', () => {
       userPresses('confirm');
     });
 
-    /** Confirms the dialog and lets the async submit handlers finish */
+    /** Opens the dialog, pays by card, confirms, and lets the async submit handlers finish */
     const confirmOrder = async () => {
-      await component.showCashConfirmation();
+      component.showCashConfirmation();
+      component.selectPaymentMethod('card');
+      await component.confirmPayment();
       await new Promise((resolve) => setTimeout(resolve, 50));
     };
 
-    it('should show confirmation with a summary using the tenant currency', async () => {
-      userPresses('cancel');
+    it('opens the payment dialog without submitting anything', () => {
+      component.showCashConfirmation();
+      fixture.detectChanges();
 
-      await component.showCashConfirmation();
-
-      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
-      expect(alertConfig.message).toContain('Burger');
-      expect(alertConfig.message).toContain('16.50');
+      expect(component.paymentOpen()).toBe(true);
+      expect(fixture.nativeElement.querySelector('.pay')).toBeTruthy();
       expect(mockOrderService.submitOrder).not.toHaveBeenCalled();
     });
 
-    it('warns in the confirmation when offline', async () => {
+    it('requires a payment method: confirm is disabled until one is chosen', async () => {
+      component.showCashConfirmation();
+      expect(component.canConfirmPayment()).toBe(false);
+      expect(component.buildPayment()).toBeNull();
+
+      await component.confirmPayment();
+      expect(mockOrderService.submitOrder).not.toHaveBeenCalled();
+    });
+
+    it('cash: shows change live and disables confirm while tendered < total', () => {
+      component.showCashConfirmation();
+      component.selectPaymentMethod('cash');
+
+      component.setTenderedInput('10');
+      expect(component.canConfirmPayment()).toBe(false);
+      expect(component.changeDueCents()).toBe(0);
+
+      component.setTenderedInput('20');
+      expect(component.canConfirmPayment()).toBe(true);
+      expect(component.changeDueCents()).toBe(350);
+    });
+
+    it('cash: confirm button is disabled in the DOM when tendered < total', () => {
+      component.showCashConfirmation();
+      component.selectPaymentMethod('cash');
+      component.setTenderedInput('5');
+      fixture.detectChanges();
+
+      const confirm: HTMLElement = fixture.nativeElement.querySelector('.pay-confirm');
+      expect(confirm.hasAttribute('disabled') || (confirm as any).disabled).toBeTruthy();
+    });
+
+    it('cash: quick buttons offer the exact total and next round amounts', () => {
+      component.showCashConfirmation();
+      component.selectPaymentMethod('cash');
+
+      expect(component.quickAmountsCents()).toEqual([1650, 2000, 5000, 10000]);
+      component.pickQuickAmount(2000);
+      expect(component.tenderedCents()).toBe(2000);
+      expect(component.changeDueCents()).toBe(350);
+      component.pickQuickAmount(1650);
+      expect(component.canConfirmPayment()).toBe(true);
+    });
+
+    it('cash: preselects the exact total as the amount received', () => {
+      component.showCashConfirmation();
+      component.selectPaymentMethod('cash');
+
+      expect(component.tenderedCents()).toBe(1650);
+      expect(component.canConfirmPayment()).toBe(true);
+    });
+
+    it('card: needs no amount', () => {
+      component.showCashConfirmation();
+      component.selectPaymentMethod('card');
+
+      expect(component.canConfirmPayment()).toBe(true);
+      expect(component.buildPayment()).toEqual({ method: 'card' });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.tendered-input')).toBeNull();
+    });
+
+    it('warns in the dialog when offline and not when online', () => {
+      component.showCashConfirmation();
+      expect(component.offlineWarning()).toBe(false);
       networkState.isOnline.set(false);
-      userPresses('cancel');
-      await component.showCashConfirmation();
-      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
-      expect(alertConfig.message).toContain('ORDER_SUMMARY.OFFLINE_WARNING.TITLE');
+      expect(component.offlineWarning()).toBe(true);
     });
 
-    it('does not warn in the confirmation when online', async () => {
-      userPresses('cancel');
-      await component.showCashConfirmation();
-      const alertConfig = (mockAlertController.create as jest.Mock).mock.lastCall![0];
-      expect(alertConfig.message).not.toContain('OFFLINE_WARNING');
+    it('should submit order with the cash payment on confirmation', async () => {
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
+
+      component.showCashConfirmation();
+      component.selectPaymentMethod('cash');
+      component.setTenderedInput('20');
+      await component.confirmPayment();
+
+      expect(mockOrderService.submitOrder).toHaveBeenCalledWith('pos-1', 'tenant-1', {
+        method: 'cash',
+        amountTenderedCents: 2000,
+      });
     });
 
-    it('should submit order on confirmation', async () => {
+    it('should submit order with the card payment on confirmation', async () => {
       mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
 
       await confirmOrder();
 
-      expect(mockOrderService.submitOrder).toHaveBeenCalledWith('pos-1', 'tenant-1');
+      expect(mockOrderService.submitOrder).toHaveBeenCalledWith('pos-1', 'tenant-1', { method: 'card' });
+    });
+
+    it('prints the payment, order info and item notes on the receipt', async () => {
+      orderDetailsSig.set({ orderType: 'dine_in', tableLabel: '12', customerName: 'Ana' });
+      orderItemsSig.set([{ ...mockOrderItems[0], note: 'no onions' }, mockOrderItems[1]]);
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
+      mockPrinter.selectedPrinter = { address: 'AA:BB:CC:DD:EE:FF', name: 'Kitchen Printer' };
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
+
+      component.showCashConfirmation();
+      component.selectPaymentMethod('cash');
+      component.setTenderedInput('20');
+      await component.confirmPayment();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      const receipt: string = mockPrinter.printReceipt.mock.calls[0][0];
+      expect(receipt).toContain('Type: Dine in');
+      expect(receipt).toContain('Table: 12');
+      expect(receipt).toContain('Customer: Ana');
+      expect(receipt).toContain('Note: no onions');
+      expect(receipt).toContain('Payment: Cash');
+      expect(receipt).toContain('Tendered: $20.00');
+      expect(receipt).toContain('Change: $3.50');
     });
 
     it('should navigate to /products on successful order submission', async () => {

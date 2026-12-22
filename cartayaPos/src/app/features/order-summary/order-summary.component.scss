@@ -232,6 +232,123 @@
   }
 }
 
+// ---- Notes, order details, payment dialog ----
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+}
+
+.link-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  color: var(--ink-muted);
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.segmented {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.segmented__btn {
+  flex: 1 1 0;
+  min-height: 48px;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+
+  &--active {
+    border-color: var(--ink);
+    background: var(--surface-raised);
+    font-weight: 600;
+  }
+}
+
+.pay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 50%);
+}
+
+.pay {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 560px;
+  max-height: 90dvh;
+  margin-inline: auto;
+  padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: var(--shadow-raised);
+  box-sizing: border-box;
+}
+
+.pay__title {
+  margin: 0;
+}
+
+.pay__label {
+  color: var(--ink-muted);
+}
+
+.pay__hint {
+  margin: 0;
+  color: var(--ink-muted);
+
+  &--error {
+    color: var(--danger);
+  }
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quick__btn {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
 .line--stock-error {
   outline: 2px solid var(--ion-color-danger);
 }

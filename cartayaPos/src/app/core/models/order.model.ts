@@ -14,7 +14,8 @@
  */
 
 export {
-    ApiErrorResponse, Order, OrderHistoryResponse, OrderItem, OrderModifier,
-    OrderPagination, SelectedModifier, SubmitOrderResponse
+    ApiErrorResponse, Order, OrderDetails, OrderHistoryResponse, OrderItem, OrderModifier,
+    OrderPagination, OrderPayment, OrderStatus, OrderType, PaymentInput, PaymentMethod,
+    SelectedModifier, SubmitOrderResponse
 } from '../../models/order.model';
 

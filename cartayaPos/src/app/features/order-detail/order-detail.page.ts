@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   IonButton,
@@ -10,6 +10,7 @@ import {
   IonSpinner,
   IonTitle,
   IonToolbar,
+  AlertController,
   LoadingController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -19,13 +20,27 @@ import { LoggerService } from '../../core/services/logger.service';
 import { PosService } from '../../core/services/pos.service';
 import { ProductService } from '../../core/services/product.service';
 import { TenantService } from '../../core/services/tenant.service';
-import { Order, OrderItem, SelectedModifier } from '../../models/order.model';
+import { Order, OrderItem, OrderStatus, SelectedModifier } from '../../models/order.model';
 import { OrderHistoryService } from '../../services/order-history.service';
 import { Printer } from '../../services/printer';
 import { MoneyService } from '../../core/services/money.service';
 import { shortOrderRef } from '../../core/utils/order-ref';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { orderStatusClass, orderStatusLabelKey } from '../../core/utils/order-status';
+import { translateLoadError } from '../../core/utils/api-error';
+import {
+  CANCEL_REASON_MAX_LENGTH,
+  canCancelOrder,
+  isValidCancelReason,
+  nextOrderStatus,
+  nextStatusActionKey,
+  orderStatusClass,
+  orderStatusLabelKey,
+} from '../../core/utils/order-status';
+import {
+  receiptItemNoteLines,
+  receiptOrderInfoLines,
+  receiptPaymentLines,
+} from '../../core/utils/receipt';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { NotificationService } from '../../core/services/notification.service';
 
@@ -60,15 +75,23 @@ export class OrderDetailPage implements OnInit {
   private loadingCtrl = inject(LoadingController);
   private notifications = inject(NotificationService);
   private moneyService = inject(MoneyService);
+  private alertController = inject(AlertController);
   private translate = inject(TranslateService);
 
   readonly shortRef = shortOrderRef;
+  readonly nextActionKey = nextStatusActionKey;
 
   // Reactive state
   order = signal<Order | null>(null);
   isLoading = signal(false);
   error = signal<string | null>(null);
   isPrinting = signal(false);
+  isUpdatingStatus = signal(false);
+
+  /** The only forward step allowed from the current status (null when none). */
+  readonly nextStatus = computed(() => nextOrderStatus(this.order()?.status));
+  /** Cancel is offered only while the order is received or preparing. */
+  readonly canCancel = computed(() => canCancelOrder(this.order()?.status));
 
   constructor() {
     addIcons({arrowBack,printOutline,alertCircleOutline});
@@ -232,6 +255,76 @@ export class OrderDetailPage implements OnInit {
     }, 0);
   }
 
+  /** Moves the order to the next allowed status (received → preparing → ready → completed). */
+  async advanceStatus(): Promise<void> {
+    const next = this.nextStatus();
+    if (!next) return;
+    await this.changeStatus(next);
+  }
+
+  /** Cancels the order after asking for the required reason (max 140 characters). */
+  async cancelOrder(): Promise<void> {
+    if (!this.canCancel()) return;
+    const reason = await this.askCancelReason();
+    if (reason === null) return;
+    await this.changeStatus('cancelled', reason);
+  }
+
+  /** Shows the reason prompt; resolves to the trimmed reason, or null when dismissed. */
+  private async askCancelReason(): Promise<string | null> {
+    const alert = await this.alertController.create({
+      header: this.translate.instant('ORDER_DETAIL.CANCEL_DIALOG.TITLE'),
+      message: this.translate.instant('ORDER_DETAIL.CANCEL_DIALOG.MESSAGE'),
+      inputs: [
+        {
+          name: 'reason',
+          type: 'textarea',
+          placeholder: this.translate.instant('ORDER_DETAIL.CANCEL_DIALOG.REASON_PLACEHOLDER'),
+          attributes: { maxlength: CANCEL_REASON_MAX_LENGTH },
+        },
+      ],
+      buttons: [
+        { text: this.translate.instant('ORDER_DETAIL.CANCEL_DIALOG.KEEP'), role: 'cancel' },
+        {
+          text: this.translate.instant('ORDER_DETAIL.CANCEL_DIALOG.CONFIRM'),
+          role: 'destructive',
+          handler: (value: { reason?: string }) => {
+            if (isValidCancelReason(value?.reason)) return true;
+            void this.notifications.warning(this.translate.instant('ORDER_DETAIL.CANCEL_DIALOG.REASON_REQUIRED'));
+            return false; // keep the prompt open: the reason is required
+          },
+        },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss();
+    if (role !== 'destructive') return null;
+    return String(data?.values?.reason ?? '').trim();
+  }
+
+  private async changeStatus(status: OrderStatus, reason?: string): Promise<void> {
+    const current = this.order();
+    const tenantId = this.tenantService.getCurrentTenantId();
+    const posId = this.posService.getSelectedPos()?.id;
+    const orderId = current?.orderId || current?.id;
+    if (!current || !tenantId || !posId || !orderId || this.isUpdatingStatus()) return;
+
+    this.isUpdatingStatus.set(true);
+    try {
+      const updated = await firstValueFrom(
+        this.orderHistoryService.updateOrderStatus(tenantId, posId, orderId, status, reason)
+      );
+      // Keep the enriched items (product names); the PATCH response has none
+      this.order.set({ ...current, ...updated, items: current.items });
+      await this.notifications.success(this.translate.instant('ORDER_DETAIL.STATUS_UPDATED'));
+    } catch (err) {
+      this.log.error('Error updating order status', err);
+      await this.notifications.error(translateLoadError(this.translate, err));
+    } finally {
+      this.isUpdatingStatus.set(false);
+    }
+  }
+
   /**
    * Navigate back to order history
    */
@@ -315,6 +408,9 @@ export class OrderDetailPage implements OnInit {
     lines.push(`Order #: ${shortOrderRef(order.orderId || order.id)}`);
     lines.push(`Date: ${order.createdAt ? new Date(order.createdAt).toLocaleString() : 'N/A'}`);
     lines.push(`Status: ${(order.status || 'Received').toUpperCase()}`);
+    for (const infoLine of receiptOrderInfoLines(order)) {
+      lines.push(infoLine);
+    }
     lines.push('================================');
     lines.push('');
 
@@ -351,6 +447,10 @@ export class OrderDetailPage implements OnInit {
         }
       }
 
+      for (const noteLine of receiptItemNoteLines(item.note ?? item.notes)) {
+        lines.push(noteLine);
+      }
+
       lines.push(`  Subtotal: ${this.moneyService.format(itemTotal)}`);
       lines.push('');
     }
@@ -359,7 +459,10 @@ export class OrderDetailPage implements OnInit {
     lines.push('================================');
     lines.push(`Subtotal:            ${this.moneyService.format(order.totalAmount)}`);
     lines.push(`Total:               ${this.moneyService.format(order.totalAmount)}`);
-        lines.push('================================');
+    for (const paymentLine of receiptPaymentLines(order.payment, (amount) => this.moneyService.format(amount))) {
+      lines.push(paymentLine);
+    }
+    lines.push('================================');
     lines.push('');
     lines.push('Thank you for your purchase!');
     lines.push('');

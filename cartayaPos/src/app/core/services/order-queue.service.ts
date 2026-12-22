@@ -4,7 +4,7 @@ import type { DBSchema, IDBPDatabase } from 'idb';
 import { openDB } from 'idb';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import type { SelectedModifier } from '../../models/order.model';
+import type { OrderType, PaymentInput, SelectedModifier } from '../../models/order.model';
 import type { Modifier } from '../models/modifier.model';
 import type { Product } from '../models/product.model';
 import { parseApiError } from '../utils/api-error';
@@ -37,6 +37,7 @@ interface QueueDB extends DBSchema {
 export interface OrderItem {
   productId: string;
   quantity: number;
+  note?: string;
   modifiers: Array<{
     modifierId: string;
     quantity: number;
@@ -50,6 +51,11 @@ export interface OrderPayload {
   items: OrderItem[];
   totalAmount: number;
   currency: string;
+  /** Kept in the queued payload so a resend sends them too. */
+  payment?: PaymentInput;
+  orderType?: OrderType;
+  tableLabel?: string;
+  customerName?: string;
 }
 
 /**
@@ -74,6 +80,7 @@ const REJECTION_ERROR_CODES: readonly string[] = [
   'MODIFIER_INACTIVE', 'MODIFIER_NOT_ATTACHED', 'MODIFIER_NOT_FOUND',
   'PRODUCT_NOT_FOUND', 'PRODUCT_INACTIVE', 'POS_NOT_FOUND',
   'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'VALIDATION_ERROR', 'INSUFFICIENT_STOCK',
+  'PAYMENT_INSUFFICIENT',
 ];
 
 /** 4xx statuses that are transient: they keep retrying like network/5xx errors. */
@@ -541,7 +548,7 @@ export class OrderQueueService {
     }
 
     for (const line of rebuilt) {
-      orderService.addConfiguredProduct(line.product, line.modifiers, line.quantity);
+      orderService.addConfiguredProduct(line.product, line.modifiers, line.quantity, line.note);
     }
     await this.remove(queueId);
     return 'moved';
@@ -555,7 +562,7 @@ export class OrderQueueService {
   private async rebuildLines(
     order: QueuedOrder,
     lines: OrderItem[]
-  ): Promise<Array<{ product: Product; modifiers: SelectedModifier[]; quantity: number }> | null> {
+  ): Promise<Array<{ product: Product; modifiers: SelectedModifier[]; quantity: number; note?: string }> | null> {
     if (lines.length === 0) return [];
 
     const productService = this.injector.get(ProductService);
@@ -569,7 +576,7 @@ export class OrderQueueService {
       }
 
       const modifiersByProduct = new Map<string, Modifier[]>();
-      const rebuilt: Array<{ product: Product; modifiers: SelectedModifier[]; quantity: number }> = [];
+      const rebuilt: Array<{ product: Product; modifiers: SelectedModifier[]; quantity: number; note?: string }> = [];
 
       for (const line of lines) {
         const product = products.find((p) => p.id === line.productId);
@@ -601,7 +608,7 @@ export class OrderQueueService {
           if (resolved.some((m) => m === null)) continue;
           selected = resolved as SelectedModifier[];
         }
-        rebuilt.push({ product, modifiers: selected, quantity: line.quantity });
+        rebuilt.push({ product, modifiers: selected, quantity: line.quantity, note: line.note });
       }
       return rebuilt;
     } catch (error) {

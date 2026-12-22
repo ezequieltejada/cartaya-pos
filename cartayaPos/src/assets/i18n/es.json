@@ -163,6 +163,25 @@
       "NOT_ASSIGNED": "No estás asignado a este punto de venta, por lo que el pedido no se envió. Pide al propietario que te asigne o elige otro punto de venta.",
       "POS_NOT_FOUND": "Este punto de venta ya no existe. Elige otro; tu carrito se ha conservado."
     },
+    "ORDER_TYPE": "Tipo de pedido",
+    "DINE_IN": "En local",
+    "TAKE_AWAY": "Para llevar",
+    "TABLE": "Mesa",
+    "TABLE_PLACEHOLDER": "p. ej. 12",
+    "CUSTOMER_NAME": "Nombre del cliente (opcional)",
+    "ADD_NOTE": "Añadir nota",
+    "EDIT_NOTE": "Editar nota",
+    "NOTE_PLACEHOLDER": "Nota para la cocina (opcional)",
+    "PAYMENT": {
+      "METHOD": "Método de pago",
+      "CASH": "Efectivo",
+      "CARD": "Tarjeta",
+      "TENDERED": "Importe recibido",
+      "EXACT": "Exacto",
+      "CHANGE": "Cambio",
+      "NOT_ENOUGH": "El importe recibido es menor que el total",
+      "CHOOSE_METHOD": "Elige un método de pago"
+    },
     "OFFLINE_WARNING": {
       "TITLE": "Sin conexión: no se puede verificar el stock.",
       "MESSAGE": "El pedido puede ser rechazado cuando vuelva la conexión."
@@ -253,9 +272,15 @@
     "ORDER_PREFIX": "Pedido #",
     "STATUS": {
       "RECEIVED": "Recibido",
+      "PREPARING": "En preparación",
+      "READY": "Listo",
       "COMPLETED": "Completado",
+      "CANCELLED": "Cancelado",
       "UNKNOWN": "Otro"
     },
+    "FILTER_LABEL": "Filtrar por estado",
+    "FILTER_ALL": "Todos",
+    "EMPTY_FILTERED": "No hay pedidos con este estado en las últimas 24 horas",
     "ERROR_MISSING_INFO": "Falta información del inquilino o PdV",
     "ERROR_LOAD_FAILED": "Error al cargar el historial de pedidos"
   },
@@ -271,6 +296,35 @@
     "TOTAL": "Total",
     "PRINT": "Imprimir recibo",
     "PRINTING": "Imprimiendo...",
+    "ORDER_TYPE": "Tipo de pedido",
+    "DINE_IN": "En local",
+    "TAKE_AWAY": "Para llevar",
+    "TABLE": "Mesa",
+    "CUSTOMER": "Cliente",
+    "NOTE": "Nota",
+    "PAYMENT_SECTION": "Pago",
+    "PAYMENT_METHOD": "Método",
+    "PAYMENT_CASH": "Efectivo",
+    "PAYMENT_CARD": "Tarjeta",
+    "NO_PAYMENT": "Sin registrar",
+    "TENDERED": "Importe recibido",
+    "CHANGE": "Cambio",
+    "CANCEL_REASON": "Motivo de cancelación",
+    "STATUS_UPDATED": "Estado del pedido actualizado",
+    "ACTIONS": {
+      "PREPARING": "Empezar a preparar",
+      "READY": "Marcar listo",
+      "COMPLETED": "Completar",
+      "CANCEL": "Cancelar pedido"
+    },
+    "CANCEL_DIALOG": {
+      "TITLE": "¿Cancelar este pedido?",
+      "MESSAGE": "Indica el motivo. Es obligatorio.",
+      "REASON_PLACEHOLDER": "Motivo",
+      "REASON_REQUIRED": "Escribe un motivo (máximo 140 caracteres)",
+      "CONFIRM": "Cancelar pedido",
+      "KEEP": "Mantener pedido"
+    },
     "BACK": "Atrás"
   },
   "MENU": {
@@ -319,6 +373,8 @@
     "PRODUCT_INACTIVE": "Este producto ya no está disponible.",
     "MODIFIER_INACTIVE": "Este modificador ya no está disponible.",
     "MODIFIER_NOT_ATTACHED": "Este modificador no se puede usar con este producto.",
+    "PAYMENT_INSUFFICIENT": "El importe recibido es menor que el total del pedido. Introduce al menos el total.",
+    "INVALID_STATUS_TRANSITION": "Este pedido no puede pasar a ese estado. Actualiza e inténtalo de nuevo.",
     "CONFLICT": "Esto entra en conflicto con datos existentes.",
     "DUPLICATE_NAME": "Ese nombre ya está en uso.",
     "DUPLICATE_SLUG": "Ese identificador ya está en uso.",

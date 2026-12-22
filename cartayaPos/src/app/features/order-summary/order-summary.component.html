@@ -43,6 +43,23 @@
             </li>
           </ul>
 
+          @if (item.note || editingNoteId() === item.id) {
+            <input
+              type="text"
+              class="field line__note"
+              [attr.maxlength]="maxNoteLength"
+              [value]="item.note ?? ''"
+              [placeholder]="'ORDER_SUMMARY.NOTE_PLACEHOLDER' | translate"
+              [attr.aria-label]="'ORDER_SUMMARY.EDIT_NOTE' | translate"
+              (change)="onNoteChange(item.id, $any($event.target).value)"
+              (blur)="onNoteChange(item.id, $any($event.target).value)"
+            />
+          } @else {
+            <button type="button" class="link-btn line__add-note" (click)="openNote(item.id)">
+              {{ 'ORDER_SUMMARY.ADD_NOTE' | translate }}
+            </button>
+          }
+
           <div class="line__foot">
             <div class="stepper" role="group" [attr.aria-label]="item.productName">
               <button
@@ -75,6 +92,48 @@
     </ng-container>
   </ul>
 
+  <!-- Order details: type, table, customer -->
+  <section class="details" [attr.aria-label]="'ORDER_SUMMARY.ORDER_TYPE' | translate">
+    <div class="segmented" role="group" [attr.aria-label]="'ORDER_SUMMARY.ORDER_TYPE' | translate">
+      <button
+        type="button"
+        class="segmented__btn order-type-take-away"
+        [class.segmented__btn--active]="orderDetails().orderType === 'take_away'"
+        [attr.aria-pressed]="orderDetails().orderType === 'take_away'"
+        (click)="setOrderType('take_away')"
+      >{{ 'ORDER_SUMMARY.TAKE_AWAY' | translate }}</button>
+      <button
+        type="button"
+        class="segmented__btn order-type-dine-in"
+        [class.segmented__btn--active]="orderDetails().orderType === 'dine_in'"
+        [attr.aria-pressed]="orderDetails().orderType === 'dine_in'"
+        (click)="setOrderType('dine_in')"
+      >{{ 'ORDER_SUMMARY.DINE_IN' | translate }}</button>
+    </div>
+
+    @if (orderDetails().orderType === 'dine_in') {
+      <input
+        type="text"
+        class="field table-label"
+        [attr.maxlength]="maxTableLabelLength"
+        [value]="orderDetails().tableLabel"
+        [placeholder]="('ORDER_SUMMARY.TABLE' | translate) + ' (' + ('ORDER_SUMMARY.TABLE_PLACEHOLDER' | translate) + ')'"
+        [attr.aria-label]="'ORDER_SUMMARY.TABLE' | translate"
+        (input)="onTableChange($any($event.target).value)"
+      />
+    }
+
+    <input
+      type="text"
+      class="field customer-name"
+      [attr.maxlength]="maxCustomerNameLength"
+      [value]="orderDetails().customerName"
+      [placeholder]="'ORDER_SUMMARY.CUSTOMER_NAME' | translate"
+      [attr.aria-label]="'ORDER_SUMMARY.CUSTOMER_NAME' | translate"
+      (input)="onCustomerChange($any($event.target).value)"
+    />
+  </section>
+
   <!-- Sticky total + actions -->
   <footer class="summary__bar">
     <div class="summary__total">
@@ -97,6 +156,81 @@
     </div>
   </footer>
 </div>
+
+<!-- Complete Order dialog: payment method, amount received and change -->
+@if (paymentOpen()) {
+  <div class="pay-backdrop" (click)="closePayment()"></div>
+  <div class="pay" role="dialog" aria-modal="true" [attr.aria-label]="'ORDER_SUMMARY.COMPLETE_ORDER' | translate">
+    <h2 class="type-heading pay__title">{{ 'ORDER_SUMMARY.COMPLETE_ORDER' | translate }}</h2>
+
+    <div class="summary__total">
+      <span class="type-label summary__total-label">{{ 'ORDER_SUMMARY.TOTAL' | translate }}</span>
+      <span class="type-display summary__total-amount">{{ orderTotal() | money }}</span>
+    </div>
+
+    <div class="segmented" role="group" [attr.aria-label]="'ORDER_SUMMARY.PAYMENT.METHOD' | translate">
+      <button
+        type="button"
+        class="segmented__btn pay-cash"
+        [class.segmented__btn--active]="paymentMethod() === 'cash'"
+        [attr.aria-pressed]="paymentMethod() === 'cash'"
+        (click)="selectPaymentMethod('cash')"
+      >{{ 'ORDER_SUMMARY.PAYMENT.CASH' | translate }}</button>
+      <button
+        type="button"
+        class="segmented__btn pay-card"
+        [class.segmented__btn--active]="paymentMethod() === 'card'"
+        [attr.aria-pressed]="paymentMethod() === 'card'"
+        (click)="selectPaymentMethod('card')"
+      >{{ 'ORDER_SUMMARY.PAYMENT.CARD' | translate }}</button>
+    </div>
+
+    @if (paymentMethod() === null) {
+      <p class="type-body-sm pay__hint">{{ 'ORDER_SUMMARY.PAYMENT.CHOOSE_METHOD' | translate }}</p>
+    }
+
+    @if (paymentMethod() === 'cash') {
+      <label class="type-label pay__label" for="tendered">{{ 'ORDER_SUMMARY.PAYMENT.TENDERED' | translate }}</label>
+      <input
+        id="tendered"
+        type="text"
+        inputmode="decimal"
+        class="field tendered-input"
+        [value]="tenderedInput()"
+        (input)="setTenderedInput($any($event.target).value)"
+      />
+      <div class="quick">
+        @for (cents of quickAmountsCents(); track cents; let first = $first) {
+          <button type="button" class="quick__btn" (click)="pickQuickAmount(cents)">
+            {{ first ? ('ORDER_SUMMARY.PAYMENT.EXACT' | translate) + ' · ' : '' }}{{ cents / 100 | money }}
+          </button>
+        }
+      </div>
+      <div class="summary__total pay__change">
+        <span class="type-label summary__total-label">{{ 'ORDER_SUMMARY.PAYMENT.CHANGE' | translate }}</span>
+        <span class="type-price change-amount">{{ changeDueCents() / 100 | money }}</span>
+      </div>
+      @if (!canConfirmPayment()) {
+        <p class="type-body-sm pay__hint pay__hint--error" role="alert">{{ 'ORDER_SUMMARY.PAYMENT.NOT_ENOUGH' | translate }}</p>
+      }
+    }
+
+    @if (offlineWarning()) {
+      <p class="type-body-sm pay__hint">
+        ⚠ {{ 'ORDER_SUMMARY.OFFLINE_WARNING.TITLE' | translate }} {{ 'ORDER_SUMMARY.OFFLINE_WARNING.MESSAGE' | translate }}
+      </p>
+    }
+
+    <div class="summary__buttons">
+      <ion-button class="summary__cancel pay-dismiss" fill="outline" (click)="closePayment()">
+        {{ 'COMMON.BUTTONS.CANCEL' | translate }}
+      </ion-button>
+      <ion-button class="pay-confirm" [disabled]="!canConfirmPayment()" (click)="confirmPayment()">
+        {{ 'COMMON.BUTTONS.CONFIRM' | translate }}
+      </ion-button>
+    </div>
+  </div>
+}
 
 <!-- Empty State -->
 <ng-template #emptyState>

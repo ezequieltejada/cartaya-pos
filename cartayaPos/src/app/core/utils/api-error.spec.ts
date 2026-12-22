@@ -49,7 +49,32 @@ describe('api-error', () => {
     expect(translate.instant).toHaveBeenCalledWith('API_ERRORS.CURRENCY_MISMATCH', { expected: 'EUR' });
   });
 
+  it('recognises the payment and status transition codes', () => {
+    expect(parseApiError(err(400, { code: 'PAYMENT_INSUFFICIENT' })).code).toBe('PAYMENT_INSUFFICIENT');
+    expect(parseApiError(err(409, { code: 'INVALID_STATUS_TRANSITION' })).code).toBe('INVALID_STATUS_TRANSITION');
+  });
+
   [['en', en], ['es', es], ['ca', ca]].forEach(([lang, file]) => {
+    it(`has distinct ${lang} messages for PAYMENT_INSUFFICIENT and INVALID_STATUS_TRANSITION`, () => {
+      const messages = (file as { API_ERRORS: Record<string, string> }).API_ERRORS;
+      expect(messages['PAYMENT_INSUFFICIENT']).toBeTruthy();
+      expect(messages['INVALID_STATUS_TRANSITION']).toBeTruthy();
+      expect(messages['PAYMENT_INSUFFICIENT']).not.toBe(messages['INVALID_STATUS_TRANSITION']);
+    });
+
+    it(`has the order lifecycle labels in ${lang}.json`, () => {
+      const json = file as {
+        ORDER_HISTORY: { STATUS: Record<string, string> };
+        ORDER_DETAIL: { ACTIONS: Record<string, string> };
+      };
+      ['RECEIVED', 'PREPARING', 'READY', 'COMPLETED', 'CANCELLED'].forEach((s) =>
+        expect(json.ORDER_HISTORY.STATUS[s]).toBeTruthy()
+      );
+      ['PREPARING', 'READY', 'COMPLETED', 'CANCEL'].forEach((a) =>
+        expect(json.ORDER_DETAIL.ACTIONS[a]).toBeTruthy()
+      );
+    });
+
     it(`has every API code in ${lang}.json`, () => {
       const json = file as { API_ERRORS: Record<string, string>; API_FIELD_ERRORS: Record<string, string> };
       API_ERROR_CODES.forEach((c) => expect(json.API_ERRORS[c]).toBeTruthy());

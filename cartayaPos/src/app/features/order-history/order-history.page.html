@@ -11,6 +11,26 @@
     ></ion-refresher-content>
   </ion-refresher>
 
+  <!-- Status filter -->
+  <div class="filter" role="group" [attr.aria-label]="'ORDER_HISTORY.FILTER_LABEL' | translate">
+    <button
+      type="button"
+      class="filter__chip filter-all"
+      [class.filter__chip--active]="statusFilter() === null"
+      [attr.aria-pressed]="statusFilter() === null"
+      (click)="setStatusFilter(null)"
+    >{{ 'ORDER_HISTORY.FILTER_ALL' | translate }}</button>
+    @for (status of statuses; track status) {
+      <button
+        type="button"
+        class="filter__chip"
+        [class.filter__chip--active]="statusFilter() === status"
+        [attr.aria-pressed]="statusFilter() === status"
+        (click)="setStatusFilter(status)"
+      >{{ statusLabel(status) | translate }}</button>
+    }
+  </div>
+
   <!-- Loading State -->
   @if (isLoading() && orders().length === 0) {
     <div class="state-container loading-state">
@@ -34,7 +54,7 @@
   @if (!isLoading() && !error() && orders().length === 0) {
     <div class="state-container empty-state">
       <ion-icon name="receipt-outline"></ion-icon>
-      <p>{{ 'ORDER_HISTORY.EMPTY_MESSAGE' | translate }}</p>
+      <p>{{ (statusFilter() ? 'ORDER_HISTORY.EMPTY_FILTERED' : 'ORDER_HISTORY.EMPTY_MESSAGE') | translate }}</p>
     </div>
   }
 
