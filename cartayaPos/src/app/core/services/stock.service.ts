@@ -24,8 +24,11 @@ export const DEFAULT_LOW_STOCK_ALERT = 5;
 
 /**
  * StockService
- * Holds the stock levels of the selected PoS. A product without any stock row
- * is untracked (unlimited); a row with quantity <= 0 means out of stock.
+ * Holds the stock levels of the selected PoS. A sale only uses the stock row of
+ * its own PoS, so unassigned stock and the stock of other PoS never count. A
+ * product without any stock row (in any PoS or unassigned) is untracked
+ * (unlimited); a tracked product without a row for this PoS, or with quantity
+ * <= 0, is out of stock.
  */
 @Injectable({ providedIn: 'root' })
 export class StockService {
@@ -38,7 +41,8 @@ export class StockService {
   readonly levels = signal<Record<string, number>>({});
 
   /**
-   * Loads stock for a PoS (rows of that PoS plus tenant-wide rows).
+   * Loads stock for a PoS: only the rows of that PoS count. A product that has
+   * rows only in other PoS or unassigned is tracked, so it is out of stock (0) here.
    * On failure the previous levels are kept: stock is advisory, the API
    * still enforces it when the order is confirmed.
    */
@@ -56,8 +60,9 @@ export class StockService {
       map((rows) => {
         const levels: Record<string, number> = {};
         for (const row of rows) {
-          if (row.posId !== null && row.posId !== posId) continue;
-          levels[row.productId] = (levels[row.productId] ?? 0) + row.quantity;
+          // Any row makes the product tracked; only this PoS's row gives units.
+          levels[row.productId] ??= 0;
+          if (row.posId === posId) levels[row.productId] += row.quantity;
         }
         return levels;
       }),
@@ -80,6 +85,11 @@ export class StockService {
     if (qty === null) return null;
     if (qty <= 0) return 'out';
     return qty <= (product.lowStockAlert ?? DEFAULT_LOW_STOCK_ALERT) ? 'low' : 'ok';
+  }
+
+  /** Sets the available units of a product (e.g. from an INSUFFICIENT_STOCK answer). */
+  setAvailable(productId: string, quantity: number): void {
+    this.levels.update((levels) => ({ ...levels, [productId]: quantity }));
   }
 
   clear(): void {

@@ -8,5 +8,6 @@ export function createStockStub(): SpyObj<StockService> {
     fetchStock: of({}),
     available: null,
     status: null,
+    setAvailable: undefined,
   });
 }
