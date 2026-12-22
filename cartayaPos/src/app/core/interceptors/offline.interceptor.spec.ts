@@ -126,7 +126,8 @@ describe('OfflineInterceptor', () => {
             ORDER_PAYLOAD,
             'pos-1',
             'tenant-1',
-            expect.objectContaining({ total: 12.99 })
+            expect.objectContaining({ total: 12.99 }),
+            undefined
           );
           done();
         },
@@ -135,6 +136,26 @@ describe('OfflineInterceptor', () => {
 
       const req = httpMock.expectOne(ORDER_URL);
       req.error(new ErrorEvent('Network error'));
+    });
+
+    it('should pass the Idempotency-Key of the failed request to the queue', (done) => {
+      queueService.enqueue.mockReturnValue(Promise.resolve('queue-1'));
+
+      httpClient.post(ORDER_URL, ORDER_PAYLOAD, { headers: { 'Idempotency-Key': 'key-1' } }).subscribe(
+        () => {
+          expect(queueService.enqueue).toHaveBeenCalledWith(
+            ORDER_PAYLOAD,
+            'pos-1',
+            'tenant-1',
+            expect.objectContaining({ total: 12.99 }),
+            'key-1'
+          );
+          done();
+        },
+        () => done(new Error('Should not error'))
+      );
+
+      httpMock.expectOne(ORDER_URL).error(new ErrorEvent('Network error'));
     });
 
     it('should queue order when offline', (done) => {
@@ -386,7 +407,8 @@ describe('OfflineInterceptor', () => {
           {
             total: 25.5,
             itemCount: 2,
-          }
+          },
+          undefined
         );
         done();
       });
@@ -408,7 +430,8 @@ describe('OfflineInterceptor', () => {
           {
             total: 10.0,
             itemCount: 0,
-          }
+          },
+          undefined
         );
         done();
       });
@@ -427,7 +450,8 @@ describe('OfflineInterceptor', () => {
           ORDER_PAYLOAD,
           'pos-1',
           'tenant-1',
-          expect.any(Object)
+          expect.any(Object),
+          undefined
         );
         done();
       });
@@ -446,7 +470,8 @@ describe('OfflineInterceptor', () => {
           ORDER_PAYLOAD,
           'POS-XYZ-789',
           'TENANT-ABC-123',
-          expect.any(Object)
+          expect.any(Object),
+          undefined
         );
         done();
       });

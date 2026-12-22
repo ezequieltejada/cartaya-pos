@@ -7660,6 +7660,17 @@
         "operationId": "postApiTenantsByTenantIdPosByPosIdOrders",
         "parameters": [
           {
+            "description": "Optional, unique per tenant (client-generated UUID recommended). A resend with the same key and the same body returns the order created first, with 200 and header Idempotent-Replayed: true, and creates nothing new. The same key with a different body is 409 IDEMPOTENCY_KEY_REUSED. A request that fails (e.g. 422) does not use up the key.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "tenantId",
             "required": true,
@@ -7819,6 +7830,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCreated"
+                }
+              }
+            },
+            "description": "Replay: the order created earlier with the same Idempotency-Key and body (Idempotent-Replayed: true)"
+          },
           "201": {
             "content": {
               "application/json": {
@@ -7947,6 +7968,32 @@
             },
             "description": "Resource not found. Codes: POS_NOT_FOUND, PRODUCT_NOT_FOUND, MODIFIER_NOT_FOUND, PRICE_NOT_FOUND."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CONFLICT": {
+                    "value": {
+                      "code": "CONFLICT",
+                      "message": "English fallback text",
+                      "statusCode": 409
+                    }
+                  },
+                  "IDEMPOTENCY_KEY_REUSED": {
+                    "value": {
+                      "code": "IDEMPOTENCY_KEY_REUSED",
+                      "message": "English fallback text",
+                      "statusCode": 409
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict with the current state. Codes: IDEMPOTENCY_KEY_REUSED, CONFLICT."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -8029,7 +8076,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Create an order. Prices and the total are recalculated on the server",
+        "summary": "Create an order. Prices and the total are recalculated on the server. Send an Idempotency-Key header to make resends safe",
         "tags": [
           "Orders"
         ]

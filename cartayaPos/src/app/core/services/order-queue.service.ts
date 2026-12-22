@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, Injector, Signal, computed, inject, signal } from '@angular/core';
 import type { DBSchema, IDBPDatabase } from 'idb';
 import { openDB } from 'idb';
@@ -12,6 +12,7 @@ import { isOffendingLine } from '../utils/offending-lines';
 import { LoggerService } from './logger.service';
 import { ModifierService } from './modifier.service';
 import { NetworkService } from './network.service';
+import { generateUUID } from '../utils/uuid';
 import { OrderService } from './order.service';
 import { ProductService } from './product.service';
 
@@ -80,7 +81,7 @@ const REJECTION_ERROR_CODES: readonly string[] = [
   'MODIFIER_INACTIVE', 'MODIFIER_NOT_ATTACHED', 'MODIFIER_NOT_FOUND',
   'PRODUCT_NOT_FOUND', 'PRODUCT_INACTIVE', 'POS_NOT_FOUND',
   'CURRENCY_MISMATCH', 'TOTAL_MISMATCH', 'VALIDATION_ERROR', 'INSUFFICIENT_STOCK',
-  'PAYMENT_INSUFFICIENT',
+  'PAYMENT_INSUFFICIENT', 'IDEMPOTENCY_KEY_REUSED',
 ];
 
 /** 4xx statuses that are transient: they keep retrying like network/5xx errors. */
@@ -105,6 +106,8 @@ export interface QueuedOrder {
   /** API error code (or SERVER_UNREACHABLE) of the last failed sync; translated at display time */
   errorCode?: string | null;
   errorParams?: Record<string, unknown> | null;
+  /** Sent as the Idempotency-Key header on every send of this order; never regenerated */
+  idempotencyKey?: string;
   /** Set when the API rejected the order with a client error: it is never retried automatically */
   rejection?: QueueRejection;
   metadata?: {
@@ -275,13 +278,15 @@ export class OrderQueueService {
    * @param posId Point of Sale ID
    * @param tenantId Tenant ID
    * @param metadata Optional metadata for display
+   * @param idempotencyKey Key the first (failed) send used; made here when absent
    * @returns Queue entry ID
    */
   async enqueue(
     payload: OrderPayload,
     posId: string,
     tenantId: string,
-    metadata?: { orderNumber?: string; total?: number; itemCount?: number }
+    metadata?: { orderNumber?: string; total?: number; itemCount?: number },
+    idempotencyKey?: string
   ): Promise<string> {
     if (!this.db) {
       throw new Error('Database not initialized');
@@ -293,6 +298,7 @@ export class OrderQueueService {
       posId,
       tenantId,
       payload,
+      idempotencyKey: idempotencyKey ?? generateUUID(),
       retryCount: 0,
       maxRetries: this.MAX_RETRIES,
       status: 'pending',
@@ -374,10 +380,17 @@ export class OrderQueueService {
       throw new Error('Database not initialized');
     }
 
-    const order = this._queuedOrders().find((o) => o.id === queueId);
+    let order = this._queuedOrders().find((o) => o.id === queueId);
     if (!order) {
       throw new Error(`Queue entry not found: ${queueId}`);
     }
+
+    // Entries queued before keys existed get one now; it is stored, so later sends reuse it
+    if (!order.idempotencyKey) {
+      await this.updateOrder(queueId, { idempotencyKey: generateUUID() });
+      order = this._queuedOrders().find((o) => o.id === queueId) ?? order;
+    }
+    const headers = new HttpHeaders({ 'Idempotency-Key': order.idempotencyKey as string });
 
     // Update status to syncing
     await this.updateOrderStatus(queueId, 'syncing');
@@ -387,7 +400,7 @@ export class OrderQueueService {
       const url = `${this.API_URL}/tenants/${order.tenantId}/pos/${order.posId}/orders`;
       this.log.trace('Attempting to sync order', { queueId, tenantId: order.tenantId, posId: order.posId });
       const response = await firstValueFrom(
-        this.httpClient.post<{ orderId: string }>(url, order.payload)
+        this.httpClient.post<{ orderId: string }>(url, order.payload, { headers })
       );
 
       // Success! Remove from queue

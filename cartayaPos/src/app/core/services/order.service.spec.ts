@@ -662,6 +662,42 @@ describe('OrderService', () => {
       req.flush({ orderId: 'order-1', status: 'received', createdAt: new Date().toISOString(), items: [], totalAmount: 17.99, currency: 'EUR' });
     });
 
+    describe('Idempotency-Key', () => {
+      const ok = { orderId: 'order-1', status: 'received', createdAt: '', items: [], totalAmount: 0, currency: 'EUR' };
+      const send = () => {
+        service.submitOrder(posId, tenantId).subscribe({ error: () => undefined });
+        return httpMock.expectOne((r) => r.url.includes(`/tenants/${tenantId}/pos/${posId}/orders`));
+      };
+
+      it('sends a key, and the same key when the same order is sent again after a failure', () => {
+        const first = send();
+        const key = first.request.headers.get('Idempotency-Key');
+        expect(key).toBeTruthy();
+        first.error(new ProgressEvent('error'));
+
+        const second = send();
+        expect(second.request.headers.get('Idempotency-Key')).toBe(key);
+        second.flush(ok);
+      });
+
+      it('makes a new key when the cart changed, and for the next order', () => {
+        const first = send();
+        const key = first.request.headers.get('Idempotency-Key');
+        first.error(new ProgressEvent('error'));
+
+        service.addConfiguredProduct(mockProduct, mockModifiers);
+        const second = send();
+        const key2 = second.request.headers.get('Idempotency-Key');
+        expect(key2).not.toBe(key);
+        second.flush(ok);
+
+        service.addConfiguredProduct(mockProduct, mockModifiers);
+        const third = send();
+        expect(third.request.headers.get('Idempotency-Key')).not.toBe(key2);
+        third.flush(ok);
+      });
+    });
+
     it('should send removed default ingredients with quantity 0 to the API', () => {
       const removed = [{ modifierId: 'mod-removed', name: 'Azúcar', priceDelta: 0, quantity: 0, includedQuantity: 1 }];
       service.clearOrder();

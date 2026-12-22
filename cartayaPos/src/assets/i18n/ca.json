@@ -376,6 +376,7 @@
     "PAYMENT_INSUFFICIENT": "L'import rebut és menor que el total de la comanda. Introdueix com a mínim el total.",
     "INVALID_STATUS_TRANSITION": "Aquesta comanda no pot passar a aquest estat. Actualitza i torna-ho a provar.",
     "CONFLICT": "Això entra en conflicte amb dades existents.",
+    "IDEMPOTENCY_KEY_REUSED": "Aquesta comanda ja es va enviar amb un altre contingut, així que no s'ha tornat a enviar. Revisa l'historial de comandes i crea-la de nou si falta.",
     "DUPLICATE_NAME": "Aquest nom ja està en ús.",
     "DUPLICATE_SLUG": "Aquest identificador ja està en ús.",
     "DUPLICATE_SKU": "Aquest SKU ja està en ús.",
