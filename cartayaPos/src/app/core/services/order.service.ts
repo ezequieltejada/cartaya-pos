@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -15,6 +15,7 @@ import { SettingsService } from './settings.service';
 import { StockService } from './stock.service';
 import { StorageService } from './storage.service';
 import { LoggerService } from './logger.service';
+import { generateUUID } from '../utils/uuid';
 
 /**
  * Stored order state in local storage
@@ -52,22 +53,6 @@ function lineKey(productId: string, modifiers: SelectedModifier[]): string {
 }
 
 /**
- * Generates a UUID v4 using crypto.getRandomValues
- * Fallback for environments without uuid library
- */
-function generateUUID(): string {
-  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-    return crypto.randomUUID();
-  }
-  // Fallback: pseudo-UUID v4 implementation
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
-
-/**
  * OrderService
  * Manages order state and operations using Angular Signals
  * Responsible for adding/removing/updating items, calculating totals,
@@ -85,6 +70,8 @@ export class OrderService {
 
   private readonly API_URL = `${environment.apiUrl}/api`;
   private readonly STORAGE_KEY = 'currentOrder';
+  /** Idempotency key of the order being sent, with the request it was made for. */
+  private idempotency: { key: string; fingerprint: string } | null = null;
 
   // ===== Writable Signals =====
 
@@ -366,6 +353,7 @@ export class OrderService {
   clearOrder(): void {
     this.orderItems.set([]);
     this._orderDetails.set({ ...DEFAULT_ORDER_DETAILS });
+    this.idempotency = null;
     this.removeOrderFromStorage();
   }
 
@@ -408,7 +396,15 @@ export class OrderService {
 
     const url = `${this.API_URL}/tenants/${tenantId}/pos/${posId}/orders`;
 
-    return this.httpClient.post<SubmitOrderResponse>(url, payload).pipe(
+    // One key per order: a retry of the same cart reuses it, an edited cart gets a new one
+    // (the api answers 409 when a key comes back with a different body).
+    const fingerprint = `${posId}|${tenantId}|${JSON.stringify(payload)}`;
+    if (this.idempotency?.fingerprint !== fingerprint) {
+      this.idempotency = { key: generateUUID(), fingerprint };
+    }
+    const headers = new HttpHeaders({ 'Idempotency-Key': this.idempotency.key });
+
+    return this.httpClient.post<SubmitOrderResponse>(url, payload, { headers }).pipe(
       tap(() => {
         // On success, clear order
         this.clearOrder();

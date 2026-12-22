@@ -157,7 +157,7 @@ function queueAndReturnSuccess(
 
   // Queue the order asynchronously
   queueService
-    .enqueue(payload, posId, tenantId, metadata)
+    .enqueue(payload, posId, tenantId, metadata, req.headers.get('Idempotency-Key') ?? undefined)
     .then((queueId) => {
       log.trace('Order queued', { queueId });
       // Show user feedback

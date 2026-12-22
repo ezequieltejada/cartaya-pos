@@ -553,6 +553,95 @@ describe('OrderQueueService', () => {
 
   // ===== Client-error (non-retryable) handling =====
 
+  describe('Idempotency-Key', () => {
+    const KEY = 'Idempotency-Key';
+
+    it('makes one key when the order is queued and keeps the key it was given', async () => {
+      const made = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456');
+      expect(service.getQueueEntry(made)?.idempotencyKey).toMatch(/^[\x21-\x7e]{1,255}$/);
+
+      const given = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456', undefined, 'key-from-first-send');
+      expect(service.getQueueEntry(given)?.idempotencyKey).toBe('key-from-first-send');
+    });
+
+    it('sends the same key on every resend of an order', async () => {
+      const queueId = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456');
+      const key = service.getQueueEntry(queueId)?.idempotencyKey;
+
+      const first = service.retryOne(queueId);
+      let sent = '';
+      await answerOrderRequest(first, (req) => {
+        sent = req.request.headers.get(KEY) ?? '';
+        req.error(new ProgressEvent('error'));
+      });
+      const second = service.retryOne(queueId);
+      await answerOrderRequest(second, (req) => {
+        expect(req.request.headers.get(KEY)).toBe(key);
+        req.flush({ orderId: 'order-1' });
+      });
+
+      expect(sent).toBe(key);
+      expect(service.getQueueEntry(queueId)).toBeUndefined();
+    });
+
+    it('survives a reload of the stored queue', async () => {
+      const queueId = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456', undefined, 'persisted-key');
+
+      (service as unknown as { _queuedOrders: { set: (v: unknown[]) => void } })._queuedOrders.set([]);
+      await (service as unknown as { loadQueue: () => Promise<void> }).loadQueue();
+
+      expect(service.getQueueEntry(queueId)?.idempotencyKey).toBe('persisted-key');
+    });
+
+    it('gives an entry queued before keys existed one key, stored and reused', async () => {
+      const queueId = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456');
+      await seed(queueId, { idempotencyKey: undefined });
+
+      const first = service.retryOne(queueId);
+      let sent = '';
+      await answerOrderRequest(first, (req) => {
+        sent = req.request.headers.get(KEY) ?? '';
+        req.error(new ProgressEvent('error'));
+      });
+      expect(sent).not.toBe('');
+      expect(service.getQueueEntry(queueId)?.idempotencyKey).toBe(sent);
+
+      const second = service.retryOne(queueId);
+      await answerOrderRequest(second, (req) => {
+        expect(req.request.headers.get(KEY)).toBe(sent);
+        req.flush({ orderId: 'order-1' });
+      });
+    });
+
+    it('treats 200 with Idempotent-Replayed as success and removes the order', async () => {
+      const queueId = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456');
+
+      const retry = service.retryOne(queueId);
+      await answerOrderRequest(retry, (req) =>
+        req.flush({ orderId: 'order-1' }, { status: 200, statusText: 'OK', headers: { 'Idempotent-Replayed': 'true' } })
+      );
+
+      expect(await retry).toBe(true);
+      expect(service.getQueueEntry(queueId)).toBeUndefined();
+    });
+
+    it('does not retry a 409 IDEMPOTENCY_KEY_REUSED: it is rejected with its code', async () => {
+      const queueId = await service.enqueue(createMockOrderPayload(), 'pos-123', 'tenant-456');
+
+      const retry = service.retryOne(queueId);
+      await answerOrderRequest(retry, (req) =>
+        req.flush({ code: 'IDEMPOTENCY_KEY_REUSED' }, { status: 409, statusText: 'Conflict' })
+      );
+
+      expect(await retry).toBe(false);
+      const entry = service.getQueueEntry(queueId);
+      expect(entry?.status).toBe('rejected');
+      expect(entry?.rejection?.code).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(scheduleRetrySpy).not.toHaveBeenCalled();
+      expect(await service.processQueue()).toEqual({ total: 0, successful: 0, failed: 0, errors: [] });
+    });
+  });
+
   describe('retryOne() retry classification', () => {
     const NON_RETRYABLE = [400, 404, 409, 422];
     const RETRYABLE = [408, 429, 500, 503];
