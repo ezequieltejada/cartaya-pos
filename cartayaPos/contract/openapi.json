@@ -1969,6 +1969,26 @@
             },
             "description": "Wrong email or password (unknown email gives the same answer)."
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_ORIGIN": {
+                    "value": {
+                      "authCode": "INVALID_ORIGIN",
+                      "code": "MISSING_PERMISSIONS",
+                      "message": "Invalid origin",
+                      "statusCode": 403
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Untrusted Origin: the request carries a session cookie but its Origin is not a trusted origin (or is \"null\"). The request has no effect. authCode is INVALID_ORIGIN."
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2183,6 +2203,26 @@
               }
             },
             "description": "Invalid input. `authCode` carries the BetterAuth code."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_ORIGIN": {
+                    "value": {
+                      "authCode": "INVALID_ORIGIN",
+                      "code": "MISSING_PERMISSIONS",
+                      "message": "Invalid origin",
+                      "statusCode": 403
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Untrusted Origin: the request carries a session cookie but its Origin is not a trusted origin (or is \"null\"). The request has no effect. authCode is INVALID_ORIGIN."
           },
           "422": {
             "content": {

@@ -377,6 +377,7 @@
     "INVALID_STATUS_TRANSITION": "Este pedido no puede pasar a ese estado. Actualiza e inténtalo de nuevo.",
     "CONFLICT": "Esto entra en conflicto con datos existentes.",
     "IDEMPOTENCY_KEY_REUSED": "Este pedido ya se envió con otro contenido, así que no se volvió a enviar. Revisa el historial de pedidos y créalo de nuevo si falta.",
+    "INVALID_ORIGIN": "Esta aplicación no tiene permiso para iniciar sesión o registrarse desde este origen. Inténtalo de nuevo desde la dirección oficial o contacta con soporte.",
     "DUPLICATE_NAME": "Ese nombre ya está en uso.",
     "DUPLICATE_SLUG": "Ese identificador ya está en uso.",
     "DUPLICATE_SKU": "Ese SKU ya está en uso.",

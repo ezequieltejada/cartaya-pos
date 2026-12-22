@@ -377,6 +377,7 @@
     "INVALID_STATUS_TRANSITION": "This order can't move to that status. Refresh and try again.",
     "CONFLICT": "This conflicts with existing data.",
     "IDEMPOTENCY_KEY_REUSED": "This order was already sent with different contents, so it was not sent again. Check the order history, then create it again if it is missing.",
+    "INVALID_ORIGIN": "This app is not allowed to sign in or sign up from this origin. Try again from the official address or contact support.",
     "DUPLICATE_NAME": "That name is already in use.",
     "DUPLICATE_SLUG": "That identifier is already in use.",
     "DUPLICATE_SKU": "That SKU is already in use.",

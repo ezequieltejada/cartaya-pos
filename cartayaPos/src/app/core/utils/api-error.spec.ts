@@ -36,6 +36,12 @@ describe('api-error', () => {
     expect(parseApiError(err(403, '{"code":"MISSING_PERMISSIONS"}')).code).toBe('MISSING_PERMISSIONS');
   });
 
+  it('maps a 403 with authCode INVALID_ORIGIN to INVALID_ORIGIN, not MISSING_PERMISSIONS', () => {
+    const body = { statusCode: 403, code: 'MISSING_PERMISSIONS', authCode: 'INVALID_ORIGIN', message: 'Invalid origin' };
+    expect(parseApiError(err(403, body)).code).toBe('INVALID_ORIGIN');
+    expect(parseApiError(err(403, { code: 'MISSING_PERMISSIONS' })).code).toBe('MISSING_PERMISSIONS');
+  });
+
   it('falls back to UNKNOWN_ERROR for missing or unlisted codes', () => {
     expect(parseApiError(err(500, null)).code).toBe('UNKNOWN_ERROR');
     expect(parseApiError(err(403, { code: 'FORBIDDEN' })).code).toBe('UNKNOWN_ERROR');
