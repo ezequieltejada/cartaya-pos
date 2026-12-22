@@ -2,6 +2,7 @@ import { computed, inject, Injectable, InjectionToken, NgZone, OnDestroy, signal
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { Device } from '@capacitor/device';
 import { CapacitorThermalPrinter } from 'capacitor-thermal-printer';
+import { browserPrintReceipt } from '../core/utils/browser-print';
 import { LoggerService } from '../core/services/logger.service';
 import { CAPACITOR_APP } from '../core/tokens/capacitor-app.token';
 
@@ -113,6 +114,11 @@ export class Printer implements OnDestroy {
   private readonly thermal = inject(THERMAL_PRINTER);
   /** False on web: the thermal printer plugin is not available there. */
   readonly supported = inject(PRINTER_SUPPORTED);
+
+  /** True when receipts go to the browser print dialog (no Bluetooth printer plugin, e.g. web). */
+  get usesBrowserPrint(): boolean {
+    return !this.supported;
+  }
   private readonly capApp = inject(CAPACITOR_APP);
   private readonly log = inject(LoggerService).scope('printer');
 
@@ -884,7 +890,9 @@ export class Printer implements OnDestroy {
    */
   async printReceipt(receiptContent: string): Promise<void> {
     if (!this.supported) {
-      throw new Error(UNSUPPORTED_MESSAGE);
+      // No Bluetooth printer plugin (web): use the browser print dialog instead
+      browserPrintReceipt(receiptContent);
+      return;
     }
     if (!this.selectedPrinter) {
       throw new Error('No printer selected');

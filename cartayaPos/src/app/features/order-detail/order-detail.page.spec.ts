@@ -125,6 +125,18 @@ describe('OrderDetailPage - Print Functionality', () => {
   });
 
   describe('Print Functionality', () => {
+    it('prints without a connected printer when the browser print fallback is used', async () => {
+      component.order.set(mockOrder);
+      mockPrinter.isConnected = false;
+      (mockPrinter as { usesBrowserPrint: boolean }).usesBrowserPrint = true;
+      mockPrinter.printReceipt.mockResolvedValue(undefined);
+
+      await component.printOrder();
+
+      expect(mockPrinter.printReceipt).toHaveBeenCalled();
+      expect(mockPrinter.printReceipt.mock.calls[0][0]).toContain('*** REPRINT ***');
+    });
+
     it('should show error if printer is not connected', async () => {
       component.order.set(mockOrder);
       mockPrinter.isConnected = false;

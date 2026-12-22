@@ -299,7 +299,11 @@ describe('Printer', () => {
       expect(service.connectionError).toBeTruthy();
       await service.disconnect();
       await service.printSample();
-      await expect(service.printReceipt('x')).rejects.toThrow('not available');
+      const printSpy = jest.spyOn(window, 'print').mockImplementation(() => undefined);
+      await service.printReceipt('x');
+      expect(service.usesBrowserPrint).toBe(true);
+      expect(printSpy).toHaveBeenCalledTimes(1);
+      printSpy.mockRestore();
 
       expect(thermal.connect).not.toHaveBeenCalled();
       expect(thermal.disconnect).not.toHaveBeenCalled();

@@ -288,6 +288,12 @@ export class OrderSummaryComponent {
       return;
     }
 
+    // Web: no Bluetooth printer, the receipt goes to the browser print dialog
+    if (this.printer.usesBrowserPrint) {
+      this.submitOrderAndPrint(posId, tenantId, payment);
+      return;
+    }
+
     // Check if a printer is selected
     if (!this.printer.selectedPrinter) {
       this.showToast('ORDER_SUMMARY.NO_PRINTER_SELECTED');
