@@ -505,6 +505,7 @@ export class OrderSummaryComponent {
           )
         : translateLoadError(this.translate, error);
     this.stockErrorProductId.set(code === 'INSUFFICIENT_STOCK' ? String(params['productId']) : null);
+    if (code === 'INSUFFICIENT_STOCK') this.refreshStock(params);
 
     const alert = await this.alertController.create({
       header: this.translate.instant('ORDER_SUMMARY.ERRORS.TITLE'),
@@ -537,6 +538,17 @@ export class OrderSummaryComponent {
       default:
         break;
     }
+  }
+
+  /** Shows the available units the API reported right away, then reloads the PoS stock. */
+  private refreshStock(params: Record<string, unknown>): void {
+    const available = Number(params['available']);
+    if (typeof params['productId'] === 'string' && Number.isFinite(available)) {
+      this.stockService.setAvailable(params['productId'], Math.max(0, available));
+    }
+    const tenantId = this.tenantService.getCurrentTenantId();
+    const posId = this.posService.getSelectedPos()?.id;
+    if (tenantId && posId) this.stockService.fetchStock(tenantId, posId).subscribe();
   }
 
   /** Reloads catalog prices and tenant currency after a price/currency rejection. */

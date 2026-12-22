@@ -1476,6 +1476,16 @@
           },
           "tenantId": {
             "type": "string"
+          },
+          "transferId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1489,9 +1499,116 @@
           "quantityBefore",
           "quantityAfter",
           "orderId",
+          "transferId",
           "createdBy",
           "notes",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "StockTransfer": {
+        "additionalProperties": {},
+        "properties": {
+          "from": {
+            "additionalProperties": {},
+            "properties": {
+              "posId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "quantityAfter": {
+                "type": "number"
+              },
+              "quantityBefore": {
+                "type": "number"
+              },
+              "stockId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "stockId",
+              "posId",
+              "quantityBefore",
+              "quantityAfter"
+            ],
+            "type": "object"
+          },
+          "fromPosId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "productId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "to": {
+            "additionalProperties": {},
+            "properties": {
+              "posId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "quantityAfter": {
+                "type": "number"
+              },
+              "quantityBefore": {
+                "type": "number"
+              },
+              "stockId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "stockId",
+              "posId",
+              "quantityBefore",
+              "quantityAfter"
+            ],
+            "type": "object"
+          },
+          "toPosId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transferId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "transferId",
+          "productId",
+          "quantity",
+          "fromPosId",
+          "toPosId",
+          "from",
+          "to"
         ],
         "type": "object"
       },
@@ -12119,7 +12236,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "Omit or null: with exactly one POS in the business the stock goes to that POS; with none or several, to the unassigned stock."
                   },
                   "productId": {
                     "type": "string"
@@ -12324,7 +12442,8 @@
               "enum": [
                 "order_sale",
                 "order_cancelled",
-                "manual_adjustment"
+                "manual_adjustment",
+                "stock_transfer"
               ],
               "type": "string"
             }
@@ -12535,7 +12654,7 @@
                 }
               }
             },
-            "description": "SSE stream. Each event has `id`, `event` and a JSON `data` payload (eventId, tenantId, productId, posId, quantityChange, quantityBefore, quantityAfter, movementType, orderId, createdAt). A `ping` is sent every 8 seconds."
+            "description": "SSE stream. Each event has `id`, `event` and a JSON `data` payload (eventId, tenantId, productId, posId, quantityChange, quantityBefore, quantityAfter, movementType, orderId, transferId, createdAt). A `ping` is sent every 8 seconds."
           },
           "401": {
             "content": {
@@ -12590,6 +12709,222 @@
         ]
       }
     },
+    "/api/tenants/{tenantId}/stock/transfers": {
+      "post": {
+        "operationId": "postApiTenantsByTenantIdStockTransfers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {},
+                "properties": {
+                  "fromPosId": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "POS to take the stock from, or null for the unassigned stock."
+                  },
+                  "productId": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "toPosId": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "POS to add the stock to, or null for the unassigned stock."
+                  }
+                },
+                "required": [
+                  "productId",
+                  "quantity",
+                  "fromPosId",
+                  "toPosId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockTransfer"
+                }
+              }
+            },
+            "description": "Stock moved"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INVALID_JSON": {
+                    "value": {
+                      "code": "INVALID_JSON",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  },
+                  "VALIDATION_ERROR": {
+                    "value": {
+                      "code": "VALIDATION_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 400
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad request or validation error. Codes: VALIDATION_ERROR, INVALID_JSON."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "SESSION_EXPIRED": {
+                    "value": {
+                      "code": "SESSION_EXPIRED",
+                      "message": "English fallback text",
+                      "statusCode": 401
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not authenticated. Codes: SESSION_EXPIRED."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "MISSING_PERMISSIONS": {
+                    "value": {
+                      "code": "MISSING_PERMISSIONS",
+                      "message": "English fallback text",
+                      "statusCode": 403
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Authenticated but not permitted. Codes: MISSING_PERMISSIONS."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "POS_NOT_FOUND": {
+                    "value": {
+                      "code": "POS_NOT_FOUND",
+                      "message": "English fallback text",
+                      "statusCode": 404
+                    }
+                  },
+                  "PRODUCT_NOT_FOUND": {
+                    "value": {
+                      "code": "PRODUCT_NOT_FOUND",
+                      "message": "English fallback text",
+                      "statusCode": 404
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Resource not found. Codes: PRODUCT_NOT_FOUND, POS_NOT_FOUND."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INSUFFICIENT_STOCK": {
+                    "value": {
+                      "code": "INSUFFICIENT_STOCK",
+                      "message": "English fallback text",
+                      "statusCode": 422
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Business rule violation. Codes: INSUFFICIENT_STOCK."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "value": {
+                      "code": "INTERNAL_ERROR",
+                      "message": "English fallback text",
+                      "statusCode": 500
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unexpected server error. Codes: INTERNAL_ERROR."
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Move stock of a product from one location to another: a POS or unassigned (null). Both legs are recorded as stock_transfer movements with one transferId. The total does not change (Owner only)",
+        "tags": [
+          "Stock"
+        ]
+      }
+    },
     "/api/tenants/{tenantId}/stock/{stockId}": {
       "patch": {
         "operationId": "patchApiTenantsByTenantIdStockByStockId",
@@ -12625,7 +12960,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "Omit or null: with exactly one POS in the business the stock goes to that POS; with none or several, to the unassigned stock."
                   },
                   "productId": {
                     "type": "string"

@@ -31,6 +31,7 @@ describe('OrderSummaryComponent', () => {
   let itemCountSig: WritableSignal<number>;
   let hasItemsSig: WritableSignal<boolean>;
   let mockPosService: SpyObj<PosService>;
+  let stockStub: ReturnType<typeof createStockStub>;
   let mockTenantService: SpyObj<TenantService>;
   let mockProductService: SpyObj<ProductService>;
   let mockSettingsService: SpyObj<SettingsService>;
@@ -158,11 +159,12 @@ describe('OrderSummaryComponent', () => {
     mockAlert.onDidDismiss.mockReturnValue(Promise.resolve({ role: 'cancel' }));
     mockAlertController.create.mockReturnValue(Promise.resolve(mockAlert));
 
+    stockStub = createStockStub();
     await TestBed.configureTestingModule({
       imports: [OrderSummaryComponent, TranslateModule.forRoot()],
       providers: [
         { provide: OrderService, useValue: mockOrderService },
-        { provide: StockService, useValue: createStockStub() },
+        { provide: StockService, useValue: stockStub },
         { provide: NetworkService, useValue: networkState },
         { provide: PosService, useValue: mockPosService },
         { provide: TenantService, useValue: mockTenantService },
@@ -506,6 +508,23 @@ describe('OrderSummaryComponent', () => {
         expect(mockOrderService.clearOrder).not.toHaveBeenCalled();
         expect(mockOrderService.removeItem).not.toHaveBeenCalled();
         expect(component.stockErrorProductId()).toBe('p-unknown');
+      });
+
+      it('should show the available units of this PoS and refresh the stock on INSUFFICIENT_STOCK', async () => {
+        await submitFailingWith(422, {
+          code: 'INSUFFICIENT_STOCK',
+          params: { productId: 'p-1', available: 0, requested: 2 },
+        });
+
+        expect(stockStub.setAvailable).toHaveBeenCalledWith('p-1', 0);
+        expect(stockStub.fetchStock).toHaveBeenCalledWith('tenant-1', 'pos-1');
+      });
+
+      it('should not touch the stock on other errors', async () => {
+        await submitFailingWith(422, { code: 'TOTAL_MISMATCH' });
+
+        expect(stockStub.setAvailable).not.toHaveBeenCalled();
+        expect(stockStub.fetchStock).not.toHaveBeenCalled();
       });
 
       it('should refresh prices on TOTAL_MISMATCH', async () => {

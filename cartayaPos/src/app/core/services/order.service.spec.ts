@@ -75,6 +75,8 @@ describe('OrderService', () => {
   });
 
   afterEach(() => {
+    // A completed sale reloads the PoS stock; that request is covered by its own test
+    httpMock.match((r) => r.url.endsWith(`/tenants/${tenantId}/stock`));
     httpMock.verify();
   });
 
@@ -643,6 +645,28 @@ describe('OrderService', () => {
         r.url.includes(`/tenants/${tenantId}/pos/${posId}/orders`)
       );
       req.flush({ orderId: 'order-1', status: 'received', createdAt: new Date().toISOString(), items: [], totalAmount: 17.99, currency: 'EUR' });
+    });
+
+    it('reloads the stock of the PoS after a completed sale', () => {
+      storageService.remove.mockReturnValue(Promise.resolve());
+
+      service.submitOrder(posId, tenantId).subscribe();
+      httpMock.expectOne((r) => r.url.includes(`/pos/${posId}/orders`)).flush({ orderId: 'order-1' });
+
+      httpMock.expectOne((r) => r.url.endsWith(`/tenants/${tenantId}/stock`)).flush({
+        data: [{ id: 's1', productId: 'p1', posId, quantity: 2 }],
+        pagination: { total: 1, limit: 100, offset: 0, hasMore: false },
+      });
+      expect(TestBed.inject(StockService).levels()).toEqual({ p1: 2 });
+    });
+
+    it('does not reload the stock when the sale is rejected', () => {
+      service.submitOrder(posId, tenantId).subscribe({ error: () => undefined });
+      httpMock
+        .expectOne((r) => r.url.includes(`/pos/${posId}/orders`))
+        .flush({ code: 'INSUFFICIENT_STOCK' }, { status: 422, statusText: 'Unprocessable' });
+
+      httpMock.expectNone((r) => r.url.endsWith(`/tenants/${tenantId}/stock`));
     });
 
     it('should POST to correct API endpoint', (done) => {

@@ -406,8 +406,9 @@ export class OrderService {
 
     return this.httpClient.post<SubmitOrderResponse>(url, payload, { headers }).pipe(
       tap(() => {
-        // On success, clear order
+        // On success, clear order and reload the PoS stock the sale just used
         this.clearOrder();
+        this.stockService.fetchStock(tenantId, posId).subscribe();
       }),
       catchError((error) => {
         this.log.error('Order submission failed', error);
