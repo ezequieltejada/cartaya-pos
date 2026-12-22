@@ -117,6 +117,14 @@ describe('LoginPage', () => {
   });
 
   describe('login errors', () => {
+    it('maps the 403 INVALID_ORIGIN authCode to API_ERRORS.INVALID_ORIGIN', () => {
+      const error = new HttpErrorResponse({
+        status: 403,
+        error: { statusCode: 403, code: 'MISSING_PERMISSIONS', authCode: 'INVALID_ORIGIN', message: 'Invalid origin' },
+      });
+      expect(LoginPage.errorKeyFor(error, true)).toBe('API_ERRORS.INVALID_ORIGIN');
+    });
+
     it('maps the INVALID_CREDENTIALS code to its API_ERRORS key', () => {
       const error = new HttpErrorResponse({ status: 401, error: { code: 'INVALID_CREDENTIALS', message: 'English' } });
       expect(LoginPage.errorKeyFor(error, true)).toBe('API_ERRORS.INVALID_CREDENTIALS');

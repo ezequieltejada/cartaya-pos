@@ -65,10 +65,13 @@ export function parseApiError(error: unknown): ParsedApiError {
   const status = error instanceof HttpErrorResponse ? error.status : 0;
   const body = parseBody(error instanceof HttpErrorResponse ? error.error : null);
   const rawCode = body?.['code'];
+  // The 403 untrusted-origin answer has code MISSING_PERMISSIONS and authCode INVALID_ORIGIN.
   const code =
-    typeof rawCode === 'string' && (API_ERROR_CODES as readonly string[]).includes(rawCode)
-      ? rawCode
-      : UNKNOWN_ERROR_CODE;
+    status === 403 && body?.['authCode'] === 'INVALID_ORIGIN'
+      ? 'INVALID_ORIGIN'
+      : typeof rawCode === 'string' && (API_ERROR_CODES as readonly string[]).includes(rawCode)
+        ? rawCode
+        : UNKNOWN_ERROR_CODE;
   const params = asRecord(body?.['params']) ?? {};
   const rawDetails = body?.['details'];
   const details = Array.isArray(rawDetails)
