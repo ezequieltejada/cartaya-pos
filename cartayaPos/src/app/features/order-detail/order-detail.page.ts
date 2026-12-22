@@ -355,7 +355,7 @@ export class OrderDetailPage implements OnInit {
     }
 
     // Check printer connection first
-    if (!this.printerService.isConnected) {
+    if (!this.printerService.usesBrowserPrint && !this.printerService.isConnected) {
       await this.showError(
         'Printer not connected. Please connect printer in Settings.'
       );

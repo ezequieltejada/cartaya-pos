@@ -427,6 +427,17 @@ describe('OrderSummaryComponent', () => {
       expect(mockToastController.create).toHaveBeenCalled();
     });
 
+    it('prints through the browser fallback without a selected printer', async () => {
+      mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
+      mockPrinter.selectedPrinter = null;
+      (mockPrinter as { usesBrowserPrint: boolean }).usesBrowserPrint = true;
+      mockPrinter.printReceipt.mockReturnValue(Promise.resolve());
+
+      await confirmOrder();
+
+      expect(mockPrinter.printReceipt).toHaveBeenCalled();
+    });
+
     it('should attempt printing when a printer is selected', async () => {
       mockOrderService.submitOrder.mockReturnValue(of(mockSubmitOrderResponse));
       mockPrinter.selectedPrinter = { address: 'AA:BB:CC:DD:EE:FF', name: 'Kitchen Printer' };
